@@ -1,0 +1,15 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const read = file => fs.readFileSync(path.join(__dirname,'..',file),'utf8');
+const app=read('Frontend/js/app.js'), html=read('Frontend/app.html'), css=read('Frontend/notifications37.css'), routes=read('Backend/src/routes/dashboard.js');
+assert(html.includes('id="notificationPopover"')&&html.includes('aria-expanded="false"'));
+assert(html.includes('Mark all read')&&html.includes('View all notifications'));
+assert(!app.includes('id="notificationsSection"'));
+assert(app.includes('closeNotifications(true)')&&app.includes('renderNotificationHistory()'));
+assert(app.includes('/dashboard/notifications/read-all'));
+assert(routes.includes("router.get('/notifications'")&&routes.includes("router.patch('/notifications/read-all'"));
+assert(routes.includes('n.recipient_id=? AND n.is_read=0 AND ${visibleNotice}'));
+assert(routes.includes('LIMIT ? OFFSET ?')&&routes.includes('member_status=\'active\''));
+assert(css.includes('position:absolute')&&css.includes('position:fixed')&&css.includes('overflow-y:auto'));
+console.log('PASS: floating inbox, history, recipient-scoped read operations, pagination, and responsive layout.');

@@ -1,0 +1,64 @@
+/* ResearchBridge Build 3 — aligned with the established navy + teal design system. */
+.rb-planning{min-width:0;color:#223448}
+.rb-planning-nav{display:inline-flex;align-items:center;gap:5px;padding:5px;background:#edf2f5;border:1px solid #e1e8ee;border-radius:11px;margin-bottom:24px}
+.rb-planning-switch{background:transparent;border:0;border-radius:8px;color:#718394;font-size:12px;font-weight:720;min-height:38px;padding:9px 22px;cursor:pointer;transition:background .16s,color .16s,box-shadow .16s}
+.rb-planning-switch:hover{color:#0d836f;background:#f7faf9}
+.rb-planning-switch.selected{color:#097b68;background:#fff;box-shadow:0 2px 7px rgba(16,38,60,.07)}
+.rb-planning-switch:focus-visible{outline:3px solid rgba(20,151,126,.3);outline-offset:2px}
+.rb-planning-head{display:flex;gap:14px;align-items:center;justify-content:space-between;margin:2px 0 18px}
+.rb-planning-head>div{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.rb-planning-head h3{font-size:17px;margin:0;font-weight:780;letter-spacing:-.3px}
+.rb-planning-head span{font-size:11px;color:#8a99a7}
+.rb-milestone-list,.rb-meeting-grid{display:grid;grid-template-columns:1fr;gap:11px}
+.rb-milestone-card{padding:20px 19px;display:flex;gap:16px;align-items:center;min-width:0;background:#fff}
+.rb-milestone-status-icon,.rb-meeting-symbol{width:46px;height:46px;flex-shrink:0;border-radius:13px;background:#e7f4f0;color:#108a77;display:grid;place-items:center}
+.rb-milestone-status-icon.planned{background:#edf1f7;color:#687f97}
+.rb-milestone-status-icon.completed{background:#e4f6ee;color:#157b56}
+.rb-milestone-status-icon .ui-icon,.rb-meeting-symbol .ui-icon{height:22px;width:22px}
+.rb-milestone-body{flex:1;min-width:0}
+.rb-milestone-heading,.rb-meeting-heading{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.rb-milestone-heading strong,.rb-meeting-heading strong{font-size:14px;font-weight:760;line-height:1.4}
+.rb-milestone-meta{display:flex;align-items:center;flex-wrap:wrap;gap:14px;font-size:11.5px;color:#81909d}
+.rb-milestone-date{display:inline-flex;align-items:center;gap:5px}
+.rb-milestone-date .ui-icon{height:14px;width:14px}
+.rb-planning-progress{background:#ebf0f2;height:6px;border-radius:99px;margin-top:12px;overflow:hidden;max-width:500px}
+.rb-planning-progress>span{height:100%;display:block;border-radius:99px;background:#168f76;transition:width .2s}
+.rb-progress-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.rb-update-card{padding:21px 22px;min-width:0;display:flex;flex-direction:column;gap:14px}
+.rb-update-top{display:flex;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid #edf1f4;min-width:0}
+.rb-update-top>div{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
+.rb-update-top strong{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rb-update-top small{font-size:11px;color:#91a0ad}
+.rb-update-top>.tag{margin-left:auto;flex-shrink:0}
+.rb-update-card .rb-chat-avatar{width:36px;height:36px;min-width:36px;font-size:11px}
+.rb-update-field{min-width:0}
+.rb-update-field label{display:block;color:#8090a0;text-transform:uppercase;font-size:10px;letter-spacing:.6px;font-weight:790;margin-bottom:6px}
+.rb-update-field p,.rb-review-feedback p,.rb-meeting-notes p{margin:0;line-height:1.62;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px}
+.rb-update-field p{color:#314458}
+.rb-review-feedback{padding:13px 14px;background:#f0f8f5;border:1px solid #dcece6;border-radius:9px}
+.rb-review-feedback>strong{display:flex;align-items:center;gap:7px;color:#116c5d;font-size:11px;margin-bottom:6px}
+.rb-review-feedback .ui-icon{height:14px;width:14px}
+.rb-review-feedback p{color:#37596a}
+.rb-planning-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:7px}
+.rb-review-author{color:#65798b;font-size:12px}
+.rb-meeting-card{padding:20px;display:flex;gap:15px;align-items:flex-start;min-width:0}
+.rb-meeting-main{flex:1;min-width:0}
+.rb-meeting-time,.rb-meeting-link{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:#73869a;margin-right:14px;margin-bottom:7px}
+.rb-meeting-link{color:#0c8671;text-decoration:none;font-weight:700}
+.rb-meeting-link:hover{text-decoration:underline}
+.rb-meeting-time .ui-icon,.rb-meeting-link .ui-icon{height:14px;width:14px}
+.rb-meeting-notes{margin-top:12px;padding-top:11px;border-top:1px solid #edf1f4}
+.rb-meeting-notes strong{font-size:11px;font-weight:790;color:#647587;display:block;margin-bottom:5px}
+.rb-planning-overview-link{margin-top:12px}
+.rb-planning-overview-link .btn{width:100%;justify-content:center}
+.app-page .tabs{overflow-x:auto;white-space:nowrap;scrollbar-width:thin}
+@media(max-width:960px){.rb-progress-grid{grid-template-columns:1fr}.rb-planning-head{align-items:flex-start}}
+@media(max-width:620px){.rb-planning-switch{padding:9px 14px}.rb-planning-head{flex-direction:column;align-items:stretch}.rb-planning-head .btn{align-self:flex-start}.rb-milestone-card,.rb-meeting-card{padding:15px 13px;gap:10px}.rb-milestone-status-icon,.rb-meeting-symbol{height:36px;width:36px;border-radius:10px}.rb-milestone-status-icon .ui-icon,.rb-meeting-symbol .ui-icon{height:18px;width:18px}.rb-milestone-meta{gap:8px}.rb-update-card{padding:16px}.rb-planning-nav{display:flex}.rb-planning-switch{flex:1}.rb-meeting-card{flex-wrap:wrap}}
+/* Build 3.2: compact category filter and aligned meeting cards. */
+.rb-task-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.rb-task-tools select{min-width:155px;max-width:230px;width:auto}
+.rb-meeting-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+.rb-meeting-card{height:100%;box-sizing:border-box}
+.rb-meeting-main{overflow-wrap:anywhere}
+@media(max-width:1100px){.rb-meeting-grid{grid-template-columns:1fr}}
+@media(max-width:620px){.rb-task-tools{justify-content:flex-start;width:100%}.rb-task-tools select{min-width:0;flex:1}.rb-task-tools .btn{white-space:nowrap}}

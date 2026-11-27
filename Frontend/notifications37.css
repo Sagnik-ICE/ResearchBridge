@@ -1,0 +1,22 @@
+/* Build 3.7: anchored notification inbox, separate from the overview. */
+.rb-notification-anchor{position:relative;flex-shrink:0}
+.rb-notification-popover[hidden]{display:none!important}
+.app-page .notification-trigger.is-open{color:#108575;background:#eaf5f1;border-color:#8ac4b4}
+.rb-notification-popover{position:absolute;right:-2px;top:calc(100% + 13px);z-index:100;width:420px;max-width:calc(100vw - 28px);height:min(460px,calc(100dvh - 100px));display:flex;flex-direction:column;background:#fff;color:#10283e;border:1px solid #dce5ec;border-radius:12px;box-shadow:0 14px 40px rgba(16,40,62,.16);overflow:hidden;text-align:left}
+.rb-notification-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 18px;border-bottom:1px solid #e8edf2;flex-shrink:0}
+.rb-notification-head h2{margin:0;font-size:17px;font-weight:750;line-height:1.4}
+.rb-notification-actions,.rb-notification-history-actions{display:flex;align-items:center;gap:10px}
+.rb-notification-text,.rb-notification-close,.rb-notification-footer button{font:inherit;font-size:12px;font-weight:650;background:none;border:0;color:#087d69;cursor:pointer;padding:7px 3px}
+.rb-notification-text:disabled,.rb-notification-footer button:disabled{opacity:.45;cursor:default}
+.rb-notification-close{font-size:22px;line-height:1;color:#667c90;width:26px;height:26px;padding:0;border-radius:6px}.rb-notification-close:hover{background:#eef3f5}
+.rb-notification-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.rb-notification-row{display:flex;align-items:flex-start;gap:11px;width:100%;border:0;border-bottom:1px solid #edf1f4;background:#fff;padding:13px 18px;text-align:left;color:#152c42;cursor:pointer;min-height:70px}
+.rb-notification-row.is-unread{background:#f3faf7}.rb-notification-row:hover{background:#eaf5f1}.rb-notification-row:last-child{border-bottom:0}
+.rb-notification-icon{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border-radius:9px;color:#147c6a;background:#e5f2ee}.rb-notification-icon .ui-icon{width:18px;height:18px}
+.rb-notification-copy{display:grid;gap:5px;flex:1;min-width:0}.rb-notification-copy strong{font-size:13px;font-weight:650;line-height:1.45;overflow-wrap:anywhere}.rb-notification-row.is-read strong{font-weight:500}.rb-notification-copy small{font-size:11px;color:#62778a;line-height:1.45;overflow-wrap:anywhere}
+.rb-notification-dot{width:8px;height:8px;border-radius:50%;background:#11947b;flex:0 0 8px;margin-top:7px}
+.rb-notification-empty{padding:26px 20px;text-align:center;color:#64778b;font-size:13px}.rb-notification-empty p{margin:0 0 12px;overflow-wrap:anywhere}
+.rb-notification-footer{flex-shrink:0;border-top:1px solid #e8edf2;text-align:center;padding:12px 16px;background:#fff}.rb-notification-footer button{font-size:13px;width:100%;padding:7px}.rb-notification-footer button:hover{background:#eff8f4;border-radius:6px}
+.rb-notification-history{overflow:hidden}.rb-notification-history-body .rb-notification-row{padding:16px 22px}.rb-notification-history-body .rb-notification-empty{min-height:140px;padding-top:55px}
+.rb-notification-popover button:focus-visible,.rb-notification-history button:focus-visible{outline:2px solid #16977e;outline-offset:-3px}
+@media(max-width:760px){.rb-notification-popover{position:fixed;right:12px;left:auto;top:70px;width:min(420px,calc(100vw - 24px));height:min(460px,calc(100dvh - 86px));}.rb-notification-history-actions{flex-wrap:wrap}.rb-notification-head{padding:14px}.rb-notification-row{padding:12px 14px}}

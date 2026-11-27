@@ -1,0 +1,11 @@
+/* Build 3.3: folder-first library; shared ResearchBridge palette and spacing. */
+.rb-library-storage{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:20px 24px;margin:0 0 24px;min-height:92px}
+.rb-storage-identity{display:flex;align-items:center;gap:12px;min-width:130px}
+.rb-storage-identity .rb-category-icon{margin:0;width:44px;height:44px}
+.rb-storage-identity strong,.rb-storage-identity small{display:block}
+.rb-storage-identity strong{font-size:14px;color:#25394b}.rb-storage-identity small{color:#718395;font-size:12px;margin-top:4px}
+.rb-storage-capacity{width:min(480px,65%);min-width:0}.rb-storage-capacity>div:first-child{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;color:#718395}.rb-storage-capacity strong{font-size:15px;color:#233b4d}.rb-storage-capacity strong span{font-size:12px;color:#718395;font-weight:500}.rb-storage-capacity .rb-storage-bar{height:7px;margin-top:10px}
+.rb-folder-grid{gap:16px}.rb-folder-tile{padding:20px;min-height:145px;gap:6px}.rb-folder-top{display:flex;align-items:center;justify-content:space-between;width:100%;margin-bottom:7px;color:#8598a8}.rb-folder-top>.ui-icon{width:16px;height:16px}.rb-folder-tile .rb-category-icon{margin:0;width:48px;height:48px}.rb-folder-tile .rb-category-icon .ui-icon{width:24px;height:24px}.rb-folder-tile .rb-category-name{font-size:14px}.rb-folder-tile .rb-category-count{font-size:12px;color:#738597}
+.rb-folder-breadcrumb{display:flex;align-items:center;gap:12px;margin:0 0 16px;color:#647789}.rb-folder-breadcrumb strong{color:#20374a}.rb-folder-breadcrumb .rb-category-icon{width:32px;height:32px;margin:0;border-radius:8px}.rb-folder-breadcrumb .rb-category-icon .ui-icon{width:17px;height:17px}
+.rb-overview-meetings{display:flex;align-items:center;gap:10px;margin-top:14px;padding:15px 18px;color:#647789;font-size:13px}.rb-overview-meetings strong{margin-left:auto;color:#20374a;font-size:18px}.rb-overview-meetings .ui-icon{color:#128373}
+@media(max-width:700px){.rb-library-storage{padding:16px;gap:12px;align-items:stretch;flex-direction:column}.rb-storage-capacity{width:100%}.rb-folder-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.rb-folder-tile{padding:14px;min-height:130px}.rb-folder-tile .rb-category-name{white-space:normal}.rb-folder-tile .rb-category-icon{width:40px;height:40px}}

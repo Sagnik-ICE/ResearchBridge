@@ -1,0 +1,28 @@
+Backend/node_modules/
+Backend/.env
+*.log
+.DS_Store
+storage/
+*.sql.bak
+
+# User-uploaded avatars are private and must never be committed.
+private_uploads/
+
+# Private research uploads: never publish in Git
+Backend/storage/
+
+# Local-only files
+.env
+.env.*
+!.env.example
+node_modules/
+Backend/storage/
+private_uploads/
+Backend/.uat-*/
+Tests/Reports/
+*.log
+*.dump
+*.sql.bak
+*.bak
+*.zip
+__pycache__/
