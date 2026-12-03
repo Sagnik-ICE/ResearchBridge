@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sign in · ResearchBridge</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/professional35.css" />
+  <link rel="icon" type="image/png" href="/assets/researchbridge-favicon.png" />
+  <link rel="stylesheet" href="/branding38.css" />
+</head>
+<body class="auth-page">
+  <div class="auth-layout">
+    <section class="auth-brand">
+      <div class="wordmark brand-light"><img class="rb-auth-logo" src="/assets/researchbridge-logo.png" alt="ResearchBridge" width="260" height="142" /></div>
+      <div class="auth-story">
+        <span class="eyebrow light">RESEARCH COLLABORATION</span>
+        <h1>Great research<br />is a team effort.</h1>
+        <p>One workspace for your people, tasks and research progress.</p>
+        <div class="visual-lines" aria-hidden="true"><span></span><span></span><span></span></div>
+      </div>
+      <div class="auth-footer">Built for research teams</div>
+    </section>
+    <main class="auth-main">
+      <div class="auth-card">
+        <span class="eyebrow">WELCOME TO RESEARCHBRIDGE</span>
+        <h2 id="authTitle">Sign in</h2>
+        <p id="authHelp" class="muted">Continue to your research workspace.</p>
+        <form id="authForm" autocomplete="on">
+          <div id="nameField" hidden><label for="fullName">Full name</label><input id="fullName" name="full_name" autocomplete="name" placeholder="Your name" /></div>
+          <label for="email">Email address</label>
+          <input id="email" name="email" type="email" autocomplete="email" placeholder="you@university.edu" required />
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" minlength="10" required />
+          <div id="registrationDetails" hidden class="signup-details">
+            <label for="signupInstitution">Institution / Organization</label><input id="signupInstitution" name="institution" maxlength="180" placeholder="University or Independent researcher">
+            <div class="form-row"><div><label for="signupDepartment">Department / Field</label><input id="signupDepartment" name="department" maxlength="180"></div><div><label for="signupPosition">Position / Title</label><input id="signupPosition" name="academic_title" maxlength="120"></div></div>
+          </div><p id="formError" class="form-error" role="alert" hidden></p>
+          <button class="btn btn-primary btn-block" type="submit" id="submitBtn">Sign in</button>
+        </form>
+        <div class="switch-auth"><span id="switchText">New to ResearchBridge?</span> <button class="link-btn" id="switchMode" type="button">Create account</button></div>
+      </div>
+    </main>
+  </div>
+  <script type="module" src="/feature/Authentication/auth.js"></script>
+</body>
+</html>

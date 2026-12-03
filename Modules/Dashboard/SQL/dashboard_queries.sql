@@ -1,0 +1,72 @@
+-- ResearchBridge Build 5.0 (R5): Dashboard
+-- REFERENCE ONLY: All statements are comments. Running this file does not change the database.
+-- Runtime SQL stays in the backend files listed below (the single source of truth).
+-- ? = a value bound by mysql2; ${...} = a controlled JavaScript SQL fragment.
+-- Never run individual writes outside the original authorization checks and transaction.
+-- Use an isolated demonstration database for exercises; do not expose private data.
+-- Research overview, unread counters and activity feed.
+
+-- SECTION 1: Simple read-only viva example (adapted, not the production access filter).
+-- Select and uncomment only this SELECT in your test database to try it.
+-- SELECT p.project_id, p.title, COUNT(t.task_id) AS total_tasks
+-- FROM research_projects p
+-- LEFT JOIN tasks t ON p.project_id = t.project_id
+-- GROUP BY p.project_id, p.title;
+
+-- SECTION 2: Actual runtime SQL, in source-file order.
+-- SQL text is reproduced from its first argument; parameters, control flow and transactions stay in JavaScript.
+
+-- Q001 | Read/check records in research_projects
+-- Source: Modules/Dashboard/Backend/dashboardRoutes.js:13
+-- SELECT p.project_id,
+--       COUNT(t.task_id) AS total_tasks,
+--       SUM(CASE WHEN t.task_status = 'completed' THEN 1 ELSE 0 END) AS completed_tasks,
+--       SUM(CASE WHEN t.task_status NOT IN ('completed','cancelled') THEN 1 ELSE 0 END) AS open_tasks
+--     FROM research_projects p
+--     JOIN project_members m ON m.project_id = p.project_id
+--     LEFT JOIN tasks t ON t.project_id = p.project_id AND t.task_status <> 'cancelled'
+--     WHERE m.user_id = ? AND m.member_status = 'active'
+--     GROUP BY p.project_id;
+
+-- Q002 | Read/check records in notifications
+-- Source: Modules/Dashboard/Backend/dashboardRoutes.js:26
+-- SELECT n.notification_id, n.project_id, n.notification_text, n.is_read,
+--       n.created_at, p.title AS project_title
+--     FROM notifications n
+--     LEFT JOIN research_projects p ON p.project_id = n.project_id
+--     LEFT JOIN project_members m ON m.project_id = n.project_id
+--       AND m.user_id = n.recipient_id AND m.member_status = 'active'
+--     LEFT JOIN project_invitations i ON i.project_id = n.project_id
+--       AND i.invited_user_id = n.recipient_id AND i.invitation_status = 'pending' AND n.notification_text='You received a research invitation.' AND p.project_status='active'
+--     WHERE n.recipient_id = ? AND (n.project_id IS NULL OR m.user_id IS NOT NULL OR i.invitation_id IS NOT NULL OR (n.notification_text='Your team join request was declined.' AND EXISTS (SELECT 1 FROM team_join_requests j WHERE j.project_id=n.project_id AND j.user_id=n.recipient_id)))
+--     ORDER BY n.created_at DESC, n.notification_id DESC LIMIT 40;
+
+-- Q003 | Read/check records in notifications
+-- Source: Modules/Dashboard/Backend/dashboardRoutes.js:38
+-- SELECT COUNT(*) AS total FROM notifications n
+--     LEFT JOIN project_members m ON m.project_id = n.project_id
+--       AND m.user_id = n.recipient_id AND m.member_status='active'
+--     LEFT JOIN project_invitations i ON i.project_id=n.project_id
+--       AND i.invited_user_id=n.recipient_id AND i.invitation_status='pending' AND n.notification_text='You received a research invitation.'
+--       AND EXISTS (SELECT 1 FROM research_projects p WHERE p.project_id=n.project_id AND p.project_status='active')
+--     WHERE n.recipient_id=? AND n.is_read=0
+--       AND (n.project_id IS NULL OR m.user_id IS NOT NULL OR i.invitation_id IS NOT NULL OR (n.notification_text='Your team join request was declined.' AND EXISTS (SELECT 1 FROM team_join_requests j WHERE j.project_id=n.project_id AND j.user_id=n.recipient_id)));
+
+-- Q004 | Read/check records in notifications
+-- Source: Modules/Dashboard/Backend/dashboardRoutes.js:48
+-- SELECT n.project_id, COUNT(*) AS total FROM notifications n
+--     JOIN project_members m ON m.project_id=n.project_id
+--       AND m.user_id=n.recipient_id AND m.member_status='active'
+--     WHERE n.recipient_id=? AND n.is_read=0
+--     GROUP BY n.project_id;
+
+-- Q005 | Read/check records in activity_logs
+-- Source: Modules/Dashboard/Backend/dashboardRoutes.js:55
+-- SELECT a.activity_id, a.project_id, p.title AS project_title,
+--       a.action_name AS action, a.entity_type, a.created_at, COALESCE(u.full_name, 'Former researcher') AS actor_name
+--     FROM activity_logs a
+--     JOIN project_members m ON m.project_id=a.project_id
+--       AND m.user_id=? AND m.member_status='active'
+--     JOIN research_projects p ON p.project_id=a.project_id
+--     LEFT JOIN users u ON u.user_id=a.actor_id
+--     ORDER BY a.created_at DESC, a.activity_id DESC LIMIT 14;

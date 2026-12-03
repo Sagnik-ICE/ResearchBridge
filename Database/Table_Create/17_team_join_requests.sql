@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS team_join_requests (
     FOREIGN KEY (user_id)
         REFERENCES users(user_id)
         ON DELETE RESTRICT,
-    FOREIGN KEY (reviewed_by)
+    CONSTRAINT fk_join_reviewer FOREIGN KEY (reviewed_by)
         REFERENCES users(user_id)
-        ON DELETE RESTRICT
+        ON DELETE SET NULL
 ) ENGINE=InnoDB;

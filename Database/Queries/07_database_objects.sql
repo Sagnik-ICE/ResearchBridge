@@ -16,13 +16,13 @@ CREATE OR REPLACE VIEW v_assigned_tasks AS
 SELECT
     p.title AS research_title,
     t.title AS task_title,
-    u.full_name AS assigned_to,
+    COALESCE(u.full_name, 'Former researcher') AS assigned_to,
     t.due_date,
     a.assignee_status
 FROM task_assignees a
 INNER JOIN tasks t ON a.task_id = t.task_id
 INNER JOIN research_projects p ON t.project_id = p.project_id
-INNER JOIN users u ON a.user_id = u.user_id;
+LEFT JOIN users u ON a.user_id = u.user_id;
 
 DROP PROCEDURE IF EXISTS GetResearchTaskSummary;
 DELIMITER $$

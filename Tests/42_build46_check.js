@@ -1,8 +1,9 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..');
-const app=fs.readFileSync(path.join(root,'Frontend/js/app.js'),'utf8');
-const css=fs.readFileSync(path.join(root,'Frontend/discussion45.css'),'utf8');
-const discussion=app.slice(app.indexOf('function renderDiscussion(){'),app.indexOf('function mentionContext('));
+const app=require('./Fixtures/R3_frontend_sources.cjs')(root);
+const css=fs.readFileSync(path.join(root,'Modules/Discussion/Frontend/discussion45.css'),'utf8');
+const discussionFile=fs.readFileSync(path.join(root,'Modules/Discussion/Frontend/discussionPanel.js'),'utf8');
+const discussion=discussionFile.slice(discussionFile.indexOf('function renderDiscussion(){'),discussionFile.indexOf('function mentionContext('));
 assert.ok(discussion.includes('rb46-discussion'));
 assert.ok(discussion.includes('id="chatHighlight" aria-hidden="true" hidden'));
 assert.ok(discussion.includes('rows="1"'));

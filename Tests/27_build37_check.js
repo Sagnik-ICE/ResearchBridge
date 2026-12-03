@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const read = file => fs.readFileSync(path.join(__dirname,'..',file),'utf8');
-const app=read('Frontend/js/app.js'), html=read('Frontend/app.html'), css=read('Frontend/notifications37.css'), routes=read('Backend/src/routes/dashboard.js');
+const app=require('./Fixtures/R3_frontend_sources.cjs')(path.resolve(__dirname,'..')), html=read('Frontend/app.html'), css=read('Modules/Notifications/Frontend/notifications37.css'), routes=read('Modules/Notifications/Backend/notificationRoutes.js');
 assert(html.includes('id="notificationPopover"')&&html.includes('aria-expanded="false"'));
 assert(html.includes('Mark all read')&&html.includes('View all notifications'));
 assert(!app.includes('id="notificationsSection"'));

@@ -22,7 +22,12 @@ async function api(path, opts={}) {
  const {project,people,messages,notice}=window.mock;
  if(path==='/auth/me')return {user:people[0]};
  if(path==='/projects')return {projects:[project]};
- if(path==='/invitations')return {invitations:[]};
+ if(path==='/invitations')return {invitations:window.mock.invitations||[]};
+ if(path==='/team/mine')return {requests:[]};
+ if(path==='/profile' && opts.method==='DELETE')throw Error('Incorrect current password.');
+ if(path==='/profile')return {profile:people[0]};
+ if(path==='/profile/items')return {items:[]};
+ if(path==='/invitations/501/respond'){window.mock.invitations=[];return {ok:true};}
  if(path==='/tasks/mine')return {tasks:[]};
  if(path==='/dashboard')return {research:[{project_id:101,total_tasks:0,completed_tasks:0,open_tasks:0}],notifications:[notice],unread_count:notice.is_read?0:1,unread_by_project:[],activity:[]};
  if(path==='/planning')return {events:[]};
@@ -40,19 +45,40 @@ async function api(path, opts={}) {
  throw Error('Unhandled '+path);
 }
 """
-html=(web/'app.html').read_text();import re
-html=re.sub(r'<link rel="stylesheet" href="/([^"]+)"\s*/>',lambda m:'<style>'+(web/m[1]).read_text()+'</style>',html)
-for f in (web/'assets').glob('*.png'):
- html=html.replace('/assets/'+f.name,'data:image/png;base64,'+base64.b64encode(f.read_bytes()).decode())
-source=(web/'js/app.js').read_text();api=(web/'js/api.js').read_text();api=api[api.index('export function escapeHtml'):].replace('export ','')
-source=source.replace("import { api, e, formatDate } from './api.js';",'const MOCK='+mock+';'+mock_js+api).replace("import { resizeAvatar } from './avatar.js';",(web/'js/avatar.js').read_text().replace('export async','async'))
-# Keep generated protected URL in the test DOM, but supply inline fixture photo for rendering in this offline browser.
-url="/api/profile/team/${encodeURIComponent(state.projectId)}/${encodeURIComponent(m.user_id)}/avatar?v=${encodeURIComponent(m.avatar_revision||'1')}"
-source=source.replace('src="/api/profile/avatar?v=${state.avatarVersion}"','src="data:image/png;base64,${window.mock.photos[1]}"')
-source=source.replace('src="'+url+'"','data-photo-url="'+url+'" src="data:image/png;base64,${window.mock.photos[m.user_id]}"')
-html=html.replace('<script type="module" src="/js/app.js"></script>','<script type="module">'+source+'</script>')
+api=(root/'Shared/Utilities/api.js').read_text();api=api[api.index('export function escapeHtml'):]
+mock_module='const MOCK='+mock+';export const apiUrl=path=>"/api"+path;'+mock_js.replace('async function api(', 'export async function api(')+api
+
+# Offline module graph: use import maps and real modular JS. The only replacements
+# are public import URLs (mapped to data modules) and mocked protected photo sources.
+import re
+html=(web/'app.html').read_text()
+def public_file(url):
+    if url.startswith('/feature/'):
+        _,_,module,rel=url.split('/',3);return root/'Modules'/module/'Frontend'/rel
+    if url.startswith('/shared/'):return root/'Shared'/('Components' if url=='/shared/ui.js' else 'Workspace')/url[len('/shared/'):]
+    if url.endswith('.css'):return root/'Shared/Styles'/url.lstrip('/')
+    if url=='/js/api.js':return root/'Shared/Utilities/api.js'
+    return web/url.lstrip('/')
+html=re.sub(r'<link rel="stylesheet" href="([^"]+)"\s*/>',lambda m:'<style>'+public_file(m[1]).read_text()+'</style>',html)
+for f in (root/'Shared/Assets').glob('*.png'):
+    html=html.replace('/assets/'+f.name,'data:image/png;base64,'+base64.b64encode(f.read_bytes()).decode())
+module_sources={'/js/api.js':mock_module,'/js/app.js':(web/'js/app.js').read_text()}
+for feature in (root/'Modules').iterdir():
+    for file in (feature/'Frontend').glob('*.js'):
+        if file.name=='auth.js':continue
+        module_sources[f'/feature/{feature.name}/{file.name}']=file.read_text()
+for folder in ['Components','Workspace']:
+    for file in (root/'Shared'/folder).glob('*.js'):module_sources['/shared/'+file.name]=file.read_text()
+url="${apiUrl(`/profile/team/${encodeURIComponent(state.projectId)}/${encodeURIComponent(m.user_id)}/avatar?v=${encodeURIComponent(m.avatar_revision||'1')}`)}"
+for key,source in list(module_sources.items()):
+    source=source.replace("src=\"${apiUrl('/profile/avatar?v='+state.avatarVersion)}\"",'src="data:image/png;base64,${window.mock.photos[1]}"')
+    source=source.replace('src="'+url+'"','data-photo-url="'+url+'" src="data:image/png;base64,${window.mock.photos[m.user_id]}"')
+    source=re.sub(r"(from\s+['\"])(/[^'\"]+)(['\"])",lambda m:m[1]+'rb:'+m[2]+m[3],source)
+    module_sources[key]=source
+imports={'rb:'+key:'data:text/javascript;base64,'+base64.b64encode(value.encode()).decode() for key,value in module_sources.items()}
+html=html.replace('<script type="module" src="/js/app.js"></script>','<script type="importmap">'+json.dumps({'imports':imports})+'</script><script type="module">import "rb:/js/app.js";</script>')
 with sync_playwright() as p:
- browser=p.chromium.launch(headless=True,executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),args=['--no-sandbox']);page=browser.new_page(viewport={'width':1440,'height':980});errors=[]
+ browser=p.chromium.launch(headless=True,executable_path=os.environ.get('CHROMIUM_PATH') or __import__('shutil').which('chromium') or __import__('shutil').which('chromium-browser'),args=['--no-sandbox']);page=browser.new_page(viewport={'width':1440,'height':980});errors=[]
  page.on('pageerror',lambda err:errors.append(str(err)))
  page.evaluate('''const orig=window.setInterval;window.setInterval=(fn,ms,...args)=>orig(fn,ms===12000?1000:ms,...args);''')
  page.set_content(html,wait_until='load');page.wait_for_selector('.home-metric');page.locator('.nav-list [data-action="nav-projects"]').click();page.locator('.rb-project-open').click();page.locator('[data-tab="discussion"]').click()
@@ -100,5 +126,20 @@ with sync_playwright() as p:
  chat.fill(('Long line\n'*20)+'@Samira Chowdhury ');chat.evaluate('(el)=>{el.scrollTop=el.scrollHeight;el.dispatchEvent(new Event("scroll"))}');assert page.evaluate("Math.abs(document.querySelector('#chatHighlight').scrollTop-document.querySelector('#chatInput').scrollTop)<=2")
  chat.fill('');assert page.locator('#chatHighlight').is_hidden()
  if os.environ.get('RB46_MOBILE'):page.screenshot(path=os.environ['RB46_MOBILE'],full_page=True)
+ # Cross-module navigation and button dispatch after the existing discussion checks.
+ page.set_viewport_size({'width':1440,'height':980})
+ for tab,selector in [('overview','.rb-balanced-overview'),('tasks','#taskCategoryFilter'),('library','.rb-folder-grid'),('meetings','.rb-planning-head'),('team','.rb35-team-management')]:
+  page.locator('[data-tab="'+tab+'"]').click();page.wait_for_selector(selector)
+ page.locator('[data-action="invite-member"]').click();page.wait_for_selector('dialog[open] input[name="email"]');page.locator('dialog [data-action="close-dialog"]').first.click()
+ page.locator('[data-tab="tasks"]').click();page.locator('[data-action="new-task"]').click();page.wait_for_selector('dialog[open] input[name="title"]');page.locator('dialog [data-action="close-dialog"]').first.click()
+ page.locator('[data-tab="library"]').click();page.locator('[data-action="library-filter"]').first.click();page.wait_for_selector('#librarySearch');page.locator('#librarySearch').fill('sample');page.locator('[data-action="library-root"]').click();page.wait_for_selector('.rb-folder-grid')
+ page.locator('[data-tab="meetings"]').click();page.locator('[data-action="new-meeting"]').click();page.wait_for_selector('dialog[open] input[name="scheduled_at"]');page.locator('dialog [data-action="close-dialog"]').first.click()
+ page.evaluate("window.mock.invitations=[{invitation_id:501,project_title:'Another study',invited_by:'Test supervisor',invited_role:'member'}]")
+ page.locator('[data-action="nav-invites"]').click();page.locator('[data-action="invite-accept"]').click();page.wait_for_selector('text=No pending invitations')
+ page.locator('[data-action="nav-tasks"]').click();page.wait_for_selector('#myTaskFilter');page.locator('#myTaskFilter').select_option('approved')
+ page.locator('[data-action="nav-profile"]').click();page.wait_for_selector('[data-action="delete-profile"]');page.locator('[data-action="delete-profile"]').click();page.locator('#deleteProfilePassword').fill('wrong password');page.locator('#deleteProfileConfirm').fill('DELETE');page.locator('#deleteProfileForm button[type="submit"]').click();page.wait_for_selector('#deleteProfileForm [role="alert"]:not([hidden])');assert 'Incorrect current password' in page.locator('#deleteProfileForm [role="alert"]').inner_text();page.locator('dialog [data-action="close-dialog"]').first.click()
+ page.locator('[data-action="edit-profile"]').click();page.wait_for_selector('#profileInfoForm');page.locator('#profileEmail').fill('changed@example.com');assert page.locator('#profileEmailCheck').is_visible();page.locator('#profileEmail').fill('alex@example.com');assert page.locator('#profileEmailCheck').is_hidden()
+ page.locator('[data-action="nav-home"]').click();page.wait_for_selector('.home-metric');assert not errors,errors
+ print('PASS: all workspace panels, feature action dispatch, invitation acceptance, task/meeting dialogs, library navigation, profile editing and deletion confirmation. Mock API only.')
  browser.close()
 print('PASS: full-width chat, removed redundant controls, native auto-growing non-resizable composer, confirmed mention highlights and removal, multiple mentions, avatar/profile and notification regression, multiline input and mobile width. Mock API only.')

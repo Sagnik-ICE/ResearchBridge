@@ -15,5 +15,5 @@ CREATE TABLE IF NOT EXISTS progress_updates (
         ON DELETE RESTRICT,
     CONSTRAINT fk_progress_reviewer FOREIGN KEY (reviewed_by)
         REFERENCES users(user_id)
-        ON DELETE RESTRICT
+        ON DELETE SET NULL
 ) ENGINE=InnoDB;

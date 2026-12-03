@@ -11,8 +11,8 @@ CREATE TABLE IF NOT EXISTS task_submissions (
     FOREIGN KEY (task_id, submitted_by)
         REFERENCES task_assignees(task_id, user_id)
         ON DELETE CASCADE,
-    FOREIGN KEY (reviewed_by)
+    CONSTRAINT fk_submission_reviewer FOREIGN KEY (reviewed_by)
         REFERENCES users(user_id)
-        ON DELETE RESTRICT,
+        ON DELETE SET NULL,
     INDEX idx_submission_task (task_id, created_at)
 ) ENGINE=InnoDB;

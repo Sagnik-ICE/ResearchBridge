@@ -1,5 +1,5 @@
 // Read-only database and storage audit. Run from Backend after installing Build 4.1.
-import { db } from '../src/db.js';
+import { db } from '../../Core/Database_Connection/db.js';
 import { readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,10 +20,12 @@ async function storage(label,dir,records){
 try{
  const [tables]=await db.query("SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE'");
  const names=new Set(tables.map(t=>t.name));const absent=expected.filter(t=>!names.has(t));report('18 expected tables present',!absent.length&&names.size===18,`${names.size} tables; missing: ${absent.join(', ')||'none'}`);
- const required={users:['avatar_filename','session_version','institution'],tasks:['category','due_date','milestone_id'],meetings:['meeting_location','agenda','scheduled_at'],progress_updates:['review_status','feedback','reviewed_by','reviewed_at'],team_access:['team_code','password_hash'],team_join_requests:['request_status','reviewed_by'],profile_items:['item_type','visit_url'],project_files:['file_category','stored_name']};
+ const required={project_members:['active_user_id'],users:['avatar_filename','session_version','institution'],tasks:['category','due_date','milestone_id'],meetings:['meeting_location','agenda','scheduled_at'],progress_updates:['review_status','feedback','reviewed_by','reviewed_at'],team_access:['team_code','password_hash'],team_join_requests:['request_status','reviewed_by'],profile_items:['item_type','visit_url'],project_files:['file_category','stored_name']};
  const [cols]=await db.query('SELECT TABLE_NAME AS t,COLUMN_NAME AS c,COLUMN_TYPE AS type FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE()');const columnSet=new Set(cols.map(x=>x.t+'.'+x.c));const missing=Object.entries(required).flatMap(([t,fields])=>fields.filter(c=>!columnSet.has(t+'.'+c)).map(c=>t+'.'+c));report('Required migration fields',!missing.length,missing.join(', ')||'present');
  if(absent.length||missing.length)throw new Error('Schema is incomplete; apply only the missing earlier migrations.');
  const category=cols.find(x=>x.t==='project_files'&&x.c==='file_category')?.type||'';report('All eight file categories',['literature','dataset','manuscript','results','other','review','models','presentations'].every(c=>category.includes("'"+c+"'")),category);
+ await zero('Active memberships without live users',`SELECT COUNT(*) n FROM project_members m LEFT JOIN users u ON u.user_id=m.active_user_id WHERE m.member_status='active' AND u.user_id IS NULL`);
+ await zero('Removed accounts with unresolved assignments',`SELECT COUNT(*) n FROM task_assignees a JOIN tasks t ON t.task_id=a.task_id LEFT JOIN users u ON u.user_id=a.user_id WHERE u.user_id IS NULL AND a.assignee_status<>'approved' AND t.task_status NOT IN ('completed','cancelled')`);
  await zero('Project owner missing or inactive membership',`SELECT COUNT(*) n FROM research_projects p LEFT JOIN project_members m ON m.project_id=p.project_id AND m.user_id=p.owner_id AND m.project_role='owner' AND m.member_status='active' WHERE m.user_id IS NULL`);
  await zero('Additional active owner roles',`SELECT COUNT(*) n FROM project_members m JOIN research_projects p ON p.project_id=m.project_id WHERE m.member_status='active' AND m.project_role='owner' AND m.user_id<>p.owner_id`);
  await zero('Task assignment outside project',`SELECT COUNT(*) n FROM task_assignees a LEFT JOIN tasks t ON t.task_id=a.task_id AND t.project_id=a.project_id LEFT JOIN project_members m ON m.project_id=a.project_id AND m.user_id=a.user_id WHERE t.task_id IS NULL OR m.user_id IS NULL`);

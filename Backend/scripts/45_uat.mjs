@@ -56,7 +56,7 @@ const step=async(name,fn)=>{try{const v=await fn();report(name,'PASS');return v;
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 async function freePort(){const s=net.createServer();await new Promise((resolve,reject)=>{s.once('error',reject);s.listen(0,'127.0.0.1',resolve);});const p=s.address().port;await new Promise(r=>s.close(r));return p;}
 async function stopChild(){if(!child||stopped)return;stopped=true;if(child.exitCode!==null||child.signalCode!==null)return;const ended=new Promise(r=>child.once('exit',r));child.kill();await Promise.race([ended,pause(3000)]);if(child.exitCode===null&&child.signalCode===null){child.kill('SIGKILL');await Promise.race([ended,pause(3000)]);}if(child.exitCode===null&&child.signalCode===null)throw Error('Could not stop isolated test server');}
-const account=(label)=>({label,email:label.toLowerCase()+'@example.invalid',cookie:'',id:null});
+const account=(label)=>({label,email:label.toLowerCase()+'@example.invalid',cookie:'',id:null,tabId:randomBytes(16).toString('hex')});
 const O=account('Owner'),S=account('Supervisor'),L=account('Lead'),M=account('Member'),X=account('Requester'),Y=account('Outsider');
 const password='Uat!'+randomBytes(10).toString('hex'),newPassword='New!'+randomBytes(10).toString('hex');
 const title='UAT Collaboration Project';
@@ -65,7 +65,8 @@ async function request(actor,method,route,body,expected=200,opts={}){
   assert(base&&route.startsWith('/api/'));const headers={...(opts.headers||{})};
   if(actor?.cookie)headers.cookie=actor.cookie;
   if(body!==undefined&&!Buffer.isBuffer(body)){headers['content-type']='application/json';body=JSON.stringify(body);}
-  const r=await fetch(base+route,{method,headers,body,signal:AbortSignal.timeout(15000),redirect:'error'});
+  const scopedRoute=route==='/api/health'?route:'/api/tab/'+(actor?.tabId||randomBytes(16).toString('hex'))+route.slice(4);
+  const r=await fetch(base+scopedRoute,{method,headers,body,signal:AbortSignal.timeout(15000),redirect:'error'});
   const raw=Buffer.from(await r.arrayBuffer());let data;
   if(r.headers.get('content-type')?.includes('application/json')){data=JSON.parse(raw.toString());}else data=raw;
   assert((Array.isArray(expected)?expected:[expected]).includes(r.status),`${method} ${route}: expected ${expected}, received ${r.status}${data?.error?' ('+data.error+')':''}`);
@@ -83,18 +84,34 @@ try {
   conn=await mysql.createConnection({host,port:Number(config.DB_PORT||3306),user:config.DB_USER||'root',password:config.DB_PASSWORD||'',multipleStatements:false,connectTimeout:10000});
   await step('Create new isolated database',async()=>{await conn.query('CREATE DATABASE `'+schema+'` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');created=true;await conn.query('USE `'+schema+'`');for(const s of statements)await conn.query(s);const [[r]]=await conn.query('SELECT DATABASE() db');assert.equal(r.db,schema);const [[t]]=await conn.query("SELECT COUNT(*) n FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE'");assert.equal(Number(t.n),18);const [[f]]=await conn.query('SELECT COUNT(*) n FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA=DATABASE()');assert.equal(Number(f.n),29);});
   const port=await freePort();base='http://127.0.0.1:'+port;
-  await step('Start isolated backend on loopback',async()=>{await fs.mkdir(sandbox);copyCreated=true;await fs.mkdir(copyBackend);await fs.cp(path.join(backend,'src'),path.join(copyBackend,'src'),{recursive:true});await fs.copyFile(path.join(backend,'package.json'),path.join(copyBackend,'package.json'));await fs.mkdir(path.join(copyBackend,'scripts'));await fs.copyFile(path.join(backend,'scripts','41_live_audit.js'),path.join(copyBackend,'scripts','41_live_audit.js'));const server=path.join(copyBackend,'src','server.js');let source=await fs.readFile(server,'utf8');assert(source.includes('app.listen(port, () =>'));source=source.replace('app.listen(port, () =>',"app.listen(port, '127.0.0.1', () =>");await fs.writeFile(server,source);const env={...process.env,...config,DB_HOST:host,DB_NAME:schema,PORT:String(port),NODE_ENV:'development',AUTH_SECRET:randomBytes(48).toString('hex')};child=spawn(process.execPath,[server],{cwd:copyBackend,env,stdio:['ignore','pipe','pipe'],windowsHide:true});child.stdout.on('data',b=>{log+=b.toString();});child.stderr.on('data',b=>{log+=b.toString();});let spawnError;child.on('error',e=>{spawnError=e;});for(let i=0;i<100;i++){if(spawnError)throw spawnError;if(child.exitCode!==null)throw Error('Test backend exited before startup; inspect isolated server log');if(log.includes('ResearchBridge ready at http://localhost:'+port))break;await pause(100);}assert(log.includes('ResearchBridge ready at http://localhost:'+port),'Test server did not start');assert.equal((await get(null,'/api/health')).database,'connected');});
+  await step('Start isolated backend on loopback',async()=>{await fs.mkdir(sandbox);copyCreated=true;await fs.cp(path.join(root,'Modules'),path.join(sandbox,'Modules'),{recursive:true});await fs.cp(path.join(root,'Core'),path.join(sandbox,'Core'),{recursive:true});await fs.cp(path.join(root,'Shared'),path.join(sandbox,'Shared'),{recursive:true});await fs.cp(path.join(root,'Frontend'),path.join(sandbox,'Frontend'),{recursive:true});await fs.mkdir(copyBackend);await fs.cp(path.join(backend,'src'),path.join(copyBackend,'src'),{recursive:true});await fs.copyFile(path.join(backend,'package.json'),path.join(copyBackend,'package.json'));await fs.mkdir(path.join(copyBackend,'scripts'));await fs.copyFile(path.join(backend,'scripts','41_live_audit.js'),path.join(copyBackend,'scripts','41_live_audit.js'));const server=path.join(sandbox,'Core','Server','server.js');let source=await fs.readFile(server,'utf8');assert(source.includes('app.listen(port, () =>'));source=source.replace('app.listen(port, () =>',"app.listen(port, '127.0.0.1', () =>");await fs.writeFile(server,source);const env={...process.env,...config,DB_HOST:host,DB_NAME:schema,PORT:String(port),NODE_ENV:'development',AUTH_SECRET:randomBytes(48).toString('hex')};child=spawn(process.execPath,[server],{cwd:copyBackend,env,stdio:['ignore','pipe','pipe'],windowsHide:true});child.stdout.on('data',b=>{log+=b.toString();});child.stderr.on('data',b=>{log+=b.toString();});let spawnError;child.on('error',e=>{spawnError=e;});for(let i=0;i<100;i++){if(spawnError)throw spawnError;if(child.exitCode!==null)throw Error('Test backend exited before startup; inspect isolated server log');if(log.includes('ResearchBridge ready at http://localhost:'+port))break;await pause(100);}assert(log.includes('ResearchBridge ready at http://localhost:'+port),'Test server did not start');assert.equal((await get(null,'/api/health')).database,'connected');});
   const avatar=await fs.readFile(path.join(root,'Tests/Fixtures/uat_avatar.jpg'));const image_data='data:image/jpeg;base64,'+avatar.toString('base64');
-  const registration=u=>({full_name:'UAT '+u.label,email:u.email,password,institution:'Test University',department:'ICE',academic_title:'Researcher',image_data});
+  const registration=u=>({full_name:'UAT '+u.label,email:u.email,password,institution:'Test University',department:'ICE',academic_title:'Researcher'});
   await step('Anonymous access denied',()=>get(null,'/api/projects',401));
-  await step('Registration requires photo',()=>post(null,'/api/auth/register',{...registration(O),image_data:''},400));
-  await step('Register six separate accounts',async()=>{for(const u of [O,S,L,M,X,Y]){const r=await post(u,'/api/auth/register',registration(u),201);u.id=r.user.user_id;assert(u.cookie);assert.equal(String((await get(u,'/api/auth/me')).user.user_id),String(u.id));}});
+  await step('Registration still requires academic details',()=>post(null,'/api/auth/register',{...registration(O),institution:''},400));
+  await step('Register six separate accounts without photos',async()=>{for(const u of [O,S,L,M,X,Y]){const r=await post(u,'/api/auth/register',registration(u),201);u.id=r.user.user_id;assert(u.cookie);const me=(await get(u,'/api/auth/me')).user;assert.equal(String(me.user_id),String(u.id));assert.equal(me.has_avatar,false);}});
   await step('Duplicate email and wrong password rejected',async()=>{await post(null,'/api/auth/register',registration(O),409);await post(null,'/api/auth/login',{email:O.email,password:'Wrong!12345'},401);});
   let p,q,t,mid,fid,item,msg;
   const projectBody={title,research_area:'Networking',summary:'Synthetic test only'};
   await step('Create two independent projects',async()=>{p=(await post(O,'/api/projects',projectBody,201)).project_id;q=(await post(Y,'/api/projects',{title:'Unrelated Project'},201)).project_id;assert(p&&q&&p!==q);assert(!has((await get(Y,'/api/projects')).projects,'project_id',p));});
   const P=()=>'/api/projects/'+p,T=()=>'/api/team/'+p,K=()=>'/api/tasks/'+p,F=()=>'/api/library/'+p,G=()=>'/api/messages/'+p,H=()=>'/api/planning/'+p+'/meetings';
-  await step('Owner adds supervisor and lead; supervisor adds ordinary member',async()=>{await post(O,T()+'/direct',{email:S.email,role:'supervisor'});await post(O,T()+'/direct',{email:L.email,role:'lead'});await post(S,T()+'/direct',{email:M.email,role:'member'});assert(has((await get(M,'/api/projects')).projects,'project_id',p));});
+  const sendInvite=(actor,target,role='member')=>post(actor,T()+'/invitations',{email:target.email,role});
+  const respond=(actor,inv,decision='accept',status=200)=>post(actor,'/api/invitations/'+inv.invitation_id+'/respond',{decision},status);
+  await step('Invitations require recipient consent; owner, supervisor and lead can invite',async()=>{
+    const s=await sendInvite(O,S,'supervisor');await get(S,P(),403);assert(has((await get(S,'/api/invitations')).invitations,'invitation_id',s.invitation_id));
+    assert((await get(S,'/api/dashboard/notifications')).notifications.some(n=>n.notification_text==='You received a research invitation.'));
+    await respond(Y,s,'accept',404);await respond(S,s);await respond(S,s,'accept',404);
+    const l=await sendInvite(O,L,'lead');await respond(L,l);
+    const m=await sendInvite(S,M);await respond(M,m,'decline');await get(M,P(),403);
+    const retry=await sendInvite(L,M);await post(O,T()+'/direct',{email:M.email},409);await get(M,P(),403);await respond(M,retry);await get(M,P());
+    assert(has((await get(M,'/api/projects')).projects,'project_id',p));assert.equal((await get(M,'/api/invitations')).invitations.length,0);
+  });
+  await step('Only authorized users leave; supervisor and lead can leave and rejoin by consent',async()=>{
+    await post(O,P()+'/leave',{},403);await post(Y,P()+'/leave',{},403);
+    const pending=await sendInvite(S,Y);await post(S,P()+'/leave',{});await get(S,P(),403);assert.equal((await get(Y,'/api/invitations')).invitations.length,0);await respond(Y,pending,'accept',404);
+    await respond(S,await sendInvite(O,S,'supervisor'));await post(L,P()+'/leave',{});await get(L,P(),403);await respond(L,await sendInvite(O,L,'lead'));
+    await post(M,P()+'/leave',{});await get(M,P(),403);await respond(M,await sendInvite(O,M));
+  });
   await step('Privilege escalation and duplicate membership denied',async()=>{await post(S,T()+'/direct',{email:Y.email,role:'lead'},403);await post(M,T()+'/direct',{email:Y.email},403);await post(O,T()+'/direct',{email:M.email},409);await get(L,T(),403);});
   await step('Team credentials validation and global uniqueness',async()=>{await request(O,'PUT',T()+'/access',{team_code:'12',password:teamPassword},400);await request(O,'PUT',T()+'/access',{team_code:teamCode,password:'abcdef'},400);await request(M,'PUT',T()+'/access',{team_code:teamCode,password:teamPassword},403);await request(S,'PUT',T()+'/access',{team_code:teamCode,password:teamPassword});await request(Y,'PUT','/api/team/'+q+'/access',{team_code:teamCode,password:teamPassword},409);const r=await get(O,T());assert.equal(r.access.team_code,teamCode);assert(!('password_hash' in r.access));});
   await step('Wrong credentials denied; join request remains pending',async()=>{await post(X,'/api/team/join',{team_code:teamCode,password:'wrong'},403);await post(X,'/api/team/join',{team_code:teamCode,password:teamPassword});await post(X,'/api/team/join',{team_code:teamCode,password:teamPassword});await get(X,P(),403);assert.equal((await get(O,T())).requests.length,1);});
@@ -104,7 +121,7 @@ try {
   await step('Task validation and role restrictions',async()=>{await post(M,K(),taskBody,403);await post(S,K(),{...taskBody,assignees:[Y.id]},400);await post(S,K(),{...taskBody,due_date:'2027-02-30'},400);await post(S,K(),{...taskBody,assignees:[M.id,M.id]},400);});
   await step('Lead creates multi-assignee task with exact calendar date',async()=>{t=(await post(L,K(),taskBody,201)).task_id;const own=(await get(M,'/api/tasks/mine')).tasks.find(r=>String(r.task_id)===String(t));assert.equal(own.due_date,taskBody.due_date);assert.equal(own.assignee_status,'todo');assert(has((await get(X,'/api/tasks/mine')).tasks,'task_id',t));});
   await step('Task edit preserves calendar date and rejects premature completion',async()=>{await patch(S,K()+'/'+t,{...taskBody,title:'Edited synthetic task'});const row=(await get(M,K())).tasks.find(r=>String(r.task_id)===String(t));assert.equal(row.title,'Edited synthetic task');assert.equal(row.due_date,taskBody.due_date);await assert.rejects(conn.query("UPDATE tasks SET task_status='completed' WHERE task_id=?",[t]),e=>e.sqlState==='45000');});
-  await step('Open assignment prevents removal; unassigned submission rejected',async()=>{await del(O,P()+'/members/'+M.id,undefined,409);await post(L,K()+'/'+t+'/submissions',{submission_text:'Not assigned'},403);});
+  await step('Open assignment prevents removal; unassigned submission rejected',async()=>{await del(O,P()+'/members/'+M.id,undefined,409);await post(M,P()+'/leave',{},409);await del(M,'/api/profile',{current_password:password,confirmation:'DELETE'},409);await post(L,K()+'/'+t+'/submissions',{submission_text:'Not assigned'},403);});
   let subM,subX;
   await step('Concurrent duplicate submissions allow exactly one pending record',async()=>{const r=await Promise.all([post(M,K()+'/'+t+'/submissions',{submission_text:'First work'},[201,409]),post(M,K()+'/'+t+'/submissions',{submission_text:'Second work'},[201,409])]);assert.equal(r.filter(x=>x.submission_id).length,1);subM=r.find(x=>x.submission_id).submission_id;});
   const review=(u,s,decision,status=200)=>post(u,K()+'/'+t+'/submissions/'+s+'/review',{decision,feedback:'Synthetic feedback'},status);
@@ -137,14 +154,58 @@ try {
     await post(M,'/api/profile/avatar',{image_data});
   });
   await step('Notification recipient isolation and mark all read',async()=>{const x=await get(M,'/api/dashboard/notifications');assert(x.unread_count>0);const n=x.notifications[0].notification_id;await patch(Y,'/api/dashboard/notifications/'+n+'/read',{},404);await patch(M,'/api/dashboard/notifications/'+n+'/read',{});await patch(M,'/api/dashboard/notifications/read-all',{});assert.equal(Number((await get(M,'/api/dashboard/notifications')).unread_count),0);});
-  await step('Password change revokes old session',async()=>{const old={cookie:M.cookie};await post(M,'/api/profile/password',{current_password:password,new_password:newPassword});await get(old,'/api/auth/me',401);await get(M,'/api/auth/me');await post(null,'/api/auth/login',{email:M.email,password},401);await post(M,'/api/auth/login',{email:M.email,password:newPassword});});
+  await step('Password change revokes old session',async()=>{const old={cookie:M.cookie,tabId:M.tabId};await post(M,'/api/profile/password',{current_password:password,new_password:newPassword});await get(old,'/api/auth/me',401);await get(M,'/api/auth/me');await post(null,'/api/auth/login',{email:M.email,password},401);await post(M,'/api/auth/login',{email:M.email,password:newPassword});});
   await step('Archive enforces read-only; restore enables changes',async()=>{await patch(O,P()+'/status',{status:'archived'});await get(M,P());await post(M,G(),{message_text:'Not allowed'},409);await post(S,H(),meeting,409);await del(O,P(),{confirm_title:title},409);await patch(O,P()+'/status',{status:'active'});});
   await step('Transfer ownership and revoke previous owner privileges',async()=>{await post(O,P()+'/transfer-owner',{user_id:S.id});assert.equal((await get(O,P())).project.project_role,'member');assert.equal((await get(S,P())).project.project_role,'owner');await patch(O,P()+'/status',{status:'archived'},403);await patch(S,P()+'/members/'+X.id,{role:'member'});await del(S,P()+'/members/'+X.id);await get(X,P(),403);await get(X,F()+'/files/'+fid+'/download',403);});
-  await step('Legacy invitation cannot grant access after inviter loses authority',async()=>{const [r]=await conn.query("INSERT INTO project_invitations (project_id,invited_user_id,invited_by,invited_role) VALUES (?,?,?,'supervisor')",[p,Y.id,O.id]);await post(Y,'/api/invitations/'+r.insertId+'/respond',{decision:'accept'},409);await get(Y,P(),403);await post(Y,'/api/invitations/'+r.insertId+'/respond',{decision:'decline'});});
+  await step('Legacy invitation cannot grant access after inviter loses authority',async()=>{await conn.query("INSERT INTO project_invitations (project_id,invited_user_id,invited_by,invited_role) VALUES (?,?,?,'supervisor') ON DUPLICATE KEY UPDATE invited_by=VALUES(invited_by),invited_role='supervisor',invitation_status='pending',responded_at=NULL",[p,Y.id,O.id]);const [[r]]=await conn.query('SELECT invitation_id FROM project_invitations WHERE project_id=? AND invited_user_id=?',[p,Y.id]);await respond(Y,r,'accept',409);await get(Y,P(),403);await respond(Y,r,'decline');});
   await step('Disable team code and reject future joins',async()=>{await del(S,T()+'/access');await post(Y,'/api/team/join',{team_code:teamCode,password:teamPassword},403);assert.equal((await get(S,T())).access,null);});
+  await step('Delete profile requires password, confirmation and ownership resolution',async()=>{
+    await del(S,'/api/profile',{current_password:password,confirmation:'DELETE'},409);
+    await patch(Y,'/api/projects/'+q+'/status',{status:'archived'});
+    await del(Y,'/api/profile',{current_password:password,confirmation:'DELETE'},409);
+    await patch(Y,'/api/projects/'+q+'/status',{status:'active'});
+    await del(M,'/api/profile',{current_password:'wrong',confirmation:'DELETE'},403);
+    await del(M,'/api/profile',{current_password:newPassword,confirmation:'no'},400);
+    await get(M,'/api/auth/me');
+  });
+  await step('Delete active member profile, retain shared history, revoke all sessions',async()=>{
+    const d=account('DeleteHistory');d.id=(await post(d,'/api/auth/register',registration(d),201)).user.user_id;
+    await respond(d,await sendInvite(S,d,'supervisor'));
+    await patch(d,'/api/profile',{...registration(d),phone:'+880 1234',bio:'Personal bio',research_interests:'Personal interests'});
+    await post(d,'/api/profile/items',{item_type:'achievement',title:'Personal item'},201);
+    await post(d,'/api/profile/avatar',{image_data});
+    const [[photo]]=await conn.query('SELECT avatar_filename FROM users WHERE user_id=?',[d.id]);
+    const file=path.join(sandbox,'private_uploads','avatars',photo.avatar_filename);await fs.access(file);
+    const message=(await post(d,G(),{message_text:'Shared work to preserve'},201)).message_id;
+    const historyTask=(await post(d,K(),{title:'Historical task',assignees:[d.id]},201)).task_id;
+    const historySub=(await post(d,K()+'/'+historyTask+'/submissions',{submission_text:'Historical submission'},201)).submission_id;
+    await post(S,K()+'/'+historyTask+'/submissions/'+historySub+'/review',{decision:'approve'});
+    const historyFile=(await upload(d,'historical.txt',bytes,201)).file_id;
+    const extra=Y; // Existing outsider avoids exceeding the login/register rate limit.
+    const pending=await sendInvite(d,extra);
+    const second=account('SecondTab');await post(second,'/api/auth/login',{email:d.email,password});
+    const result=await del(d,'/api/profile',{current_password:password,confirmation:'DELETE'});
+    assert(result.history_retained&&!result.avatar_cleanup_pending);await assert.rejects(fs.access(file),e=>e.code==='ENOENT');
+    await get(d,'/api/auth/me',401);await get(second,'/api/auth/me',401);await post(null,'/api/auth/login',{email:d.email,password},401);
+    const [[removedUser]]=await conn.query('SELECT COUNT(*) n FROM users WHERE user_id=?',[d.id]);assert.equal(Number(removedUser.n),0);
+    for(const [table,col] of [['profile_items','user_id'],['notifications','recipient_id']]){const [[n]]=await conn.query(`SELECT COUNT(*) n FROM ${table} WHERE ${col}=?`,[d.id]);assert.equal(Number(n.n),0);}
+    const [[member]]=await conn.query('SELECT member_status,active_user_id FROM project_members WHERE project_id=? AND user_id=?',[p,d.id]);assert.equal(member.member_status,'removed');assert.equal(member.active_user_id,null);
+    const [[saved]]=await conn.query('SELECT message_text FROM messages WHERE message_id=?',[message]);assert.equal(saved.message_text,'Shared work to preserve');const visible=(await get(S,G())).messages.find(x=>String(x.message_id)===String(message));assert.equal(visible.sender_name,'Former researcher');
+    const historical=(await get(S,K())).tasks.find(x=>String(x.task_id)===String(historyTask));assert.equal(historical.created_by_name,'Former researcher');assert.equal(historical.assignees[0].full_name,'Former researcher');assert.equal(Number(historical.assignees[0].former_account),1);
+    await patch(S,K()+'/'+historyTask,{title:'Updated historical task',assignees:[]});
+    const after=(await get(S,K())).tasks.find(x=>String(x.task_id)===String(historyTask));assert.equal(after.task_status,'completed');assert.equal(after.assignees.length,1);
+    const sub=(await get(S,K()+'/'+historyTask+'/submissions')).submissions[0];assert.equal(sub.submitted_by_name,'Former researcher');assert.equal(sub.submission_text,'Historical submission');
+    const fileRow=(await get(S,F())).files.find(x=>String(x.file_id)===String(historyFile));assert.equal(fileRow.uploaded_by_name,'Former researcher');assert((await get(S,F()+'/files/'+historyFile+'/download')).equals(bytes));
+    await del(S,F()+'/files/'+historyFile);
+    await respond(extra,pending,'accept',404);await get(S,'/api/profile/team/'+p+'/'+d.id,403);
+    const fresh=account('Reuse');const r=await post(fresh,'/api/auth/register',registration(d),201);assert.notEqual(String(r.user.user_id),String(d.id));await get(fresh,P(),403);
+    const unused=await del(fresh,'/api/profile',{current_password:password,confirmation:'DELETE'});assert.equal(unused.history_retained,false);
+    const [[n]]=await conn.query('SELECT COUNT(*) n FROM users WHERE user_id=?',[r.user.user_id]);assert.equal(Number(n.n),0);
+    await get(S,P());
+  });
   await step('Integrity audit on isolated populated database and files',async()=>{const env={...process.env,...config,DB_HOST:host,DB_NAME:schema};const output=await new Promise((resolve,reject)=>{const proc=spawn(process.execPath,[path.join(copyBackend,'scripts','41_live_audit.js')],{cwd:copyBackend,env,windowsHide:true});let out='';proc.stdout.on('data',b=>out+=b);proc.stderr.on('data',b=>out+=b);proc.on('error',reject);proc.on('close',code=>resolve({code,out}));});assert.equal(output.code,0,output.out);assert(output.out.includes('0 failed checks; 0 warning groups'),output.out);});
   await step('Delete synthetic files, meetings, portfolio and research',async()=>{await del(S,F()+'/files/'+fid);await del(S,H()+'/'+mid);await del(M,'/api/profile/items/'+item);await del(S,P(),{confirm_title:'wrong'},400);await del(S,P(),{confirm_title:title});await get(S,P(),403);await del(Y,'/api/projects/'+q,{confirm_title:'Unrelated Project'});const [[r]]=await conn.query('SELECT COUNT(*) n FROM research_projects');assert.equal(Number(r.n),0);});
-  await step('Logout clears current cookie',async()=>{await post(M,'/api/auth/logout',{});await get(M,'/api/auth/me',401);});
+  await step('Logout revokes this tab only; other tab stays authenticated',async()=>{const old={cookie:M.cookie,tabId:M.tabId};await post(M,'/api/auth/logout',{});await get(M,'/api/auth/me',401);await get(old,'/api/auth/me',401);assert.equal(String((await get(O,'/api/auth/me')).user.user_id),String(O.id));});
 } catch(e){failure=e;console.error('UAT stopped:',e.message);} finally {
   try{await stopChild();if(created&&conn){assert(/^researchbridge_uat_\d+_[a-f0-9]{8}$/.test(schema));await conn.query('DROP DATABASE `'+schema+'`');report('Remove only generated test schema','PASS');}if(copyCreated){await fs.rm(sandbox,{recursive:true,force:true,maxRetries:4,retryDelay:250});report('Remove isolated backend and uploaded test files','PASS');}}catch(e){failure||=e;report('Isolated cleanup','FAIL',e.message+'; inspect '+schema+' / '+sandbox);}
   if(conn)await conn.end().catch(()=>{});

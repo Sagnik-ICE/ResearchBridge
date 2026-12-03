@@ -1,12 +1,12 @@
 // Source-level regression checks; browser behavior is tested separately.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
-const js=read('Frontend/js/app.js'),html=read('Frontend/app.html'),css=read('Frontend/compact-ui.css');
+const js=require('./Fixtures/R3_frontend_sources.cjs')(path.resolve(__dirname,'..')),html=read('Frontend/app.html'),css=read('Shared/Styles/compact-ui.css');
 assert(html.includes('/compact-ui.css')&&html.includes('id="i-back"'));
 assert(js.includes("backButton('Back to My Research','nav-projects')"));
 assert(js.includes("backButton('Back to Library','library-root')"));
 assert(js.includes('rb-research-list')&&js.includes('rb-list-progress')&&js.includes('Task completion'));
-const overview=js.slice(js.indexOf('function renderProjectOverview()'),js.indexOf('function taskRow('));
+const overview=read('Modules/Progress_Tracking/Frontend/projectOverview.js').split('function renderProjectOverview()')[1].split('export {')[0];
 assert(!overview.includes('data-action')&&!overview.includes('btn('));
 assert(overview.includes('taskRow(t,false)')&&overview.includes('rb-balanced-overview'));
 const library=js.slice(js.indexOf('function renderLibrary()'),js.indexOf('async function uploadResearchFile('));
