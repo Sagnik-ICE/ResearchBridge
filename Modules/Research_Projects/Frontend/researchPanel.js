@@ -11,6 +11,7 @@ import { renderProjectTeam } from '/feature/Team_Management/teamPanel.js';
 import { renderMeetingPage } from '/feature/Meetings/meetingsPanel.js';
 import { renderDiscussion, resetDiscussion } from '/feature/Discussion/discussionPanel.js';
 import { openProject, render } from '/shared/workspace.js';
+import { renderAiPanel } from '/feature/AI_Assistant/aiPanel.js';
 
 function projectCard(project) {
   const progress=percentDone(project.project_id), metrics=byProject(project.project_id);
@@ -32,7 +33,7 @@ function renderProjects(){
 
 function renderWorkspace(){
   const p=state.project;
-  const tabs=[['overview','Overview'],['tasks','Tasks'],['library','Library'],['discussion','Discussion'],['meetings','Meetings'],['team','Team']];
+  const tabs=[['overview','Overview'],['tasks','Tasks'],['library','Library'],['discussion','Discussion'],['meetings','Meetings'],['team','Team'],['ai','AI Chat']];
   const settings=isOwner()||p.project_role==='lead';
   let more='';
   if(settings)more=`<details class="actions-menu rb35-manage"><summary class="btn btn-outline">${icon('edit')} Manage research ${icon('chevron')}</summary><div class="menu-pop">
@@ -41,7 +42,7 @@ function renderWorkspace(){
     </div></details>`;
   return `<div class="project-hero"><div class="project-hero-top"><div>${backButton('Back to My Research','nav-projects')}<h1>${e(p.title)}</h1><p>${e(p.research_area||'Research')} · ${e(state.members.length)} members · ${roleBadge(p.project_role)} ${statusBadge(p.project_status)}</p></div>${more}</div></div>
     <div class="tabs" role="tablist">${tabs.map(([key,title])=>`<button class="tab ${state.tab===key?'selected':''}" data-action="project-tab" data-tab="${key}">${title}</button>`).join('')}</div>
-    ${state.tab==='overview'?renderProjectOverview():state.tab==='tasks'?renderProjectTasks():state.tab==='library'?renderLibrary():state.tab==='team'?renderProjectTeam():state.tab==='meetings'?renderMeetingPage():renderDiscussion()}`;
+    ${state.tab==='overview'?renderProjectOverview():state.tab==='tasks'?renderProjectTasks():state.tab==='library'?renderLibrary():state.tab==='team'?renderProjectTeam():state.tab==='meetings'?renderMeetingPage():state.tab==='ai'?renderAiPanel():renderDiscussion()}`;
 }
 
 function createProjectModal(project=null){

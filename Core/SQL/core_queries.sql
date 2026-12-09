@@ -34,9 +34,9 @@
 -- SELECT user_id, full_name, email, account_status, session_version, avatar_filename FROM users WHERE user_id = ?;
 
 -- Q006 | Read/check records
--- Source: Core/Server/server.js:53
+-- Source: Core/Server/server.js:54
 -- SELECT 1;
 
 -- Q007 | Read/check records
--- Source: Core/Server/server.js:126
+-- Source: Core/Server/server.js:128
 -- SELECT 1;

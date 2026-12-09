@@ -14,6 +14,7 @@ import profileRoutes from '../../Modules/Profile/Backend/profileRoutes.js';
 import libraryRoutes from '../../Modules/Research_Library/Backend/libraryRoutes.js';
 import planningRoutes from '../../Modules/Progress_Tracking/Backend/planningRoutes.js';
 import teamRoutes from '../../Modules/Team_Management/Backend/teamRoutes.js';
+import aiRoutes from '../../Modules/AI_Assistant/Backend/aiRoutes.js';
 
 checkSecret();
 const app = express();
@@ -63,10 +64,11 @@ app.use('/api/profile', requireUser, profileRoutes);
 app.use('/api/library', requireUser, libraryRoutes);
 app.use('/api/planning', requireUser, planningRoutes);
 app.use('/api/team', requireUser, teamRoutes);
+app.use('/api/ai', requireUser, aiRoutes);
 const here = path.dirname(fileURLToPath(import.meta.url));
 const frontend = path.resolve(here, '../../Frontend');
 // Only the public Frontend subfolder of each named feature is served.
-const publicFeatures = ["Dashboard","Research_Projects","Progress_Tracking","Profile","Authentication","Invitations","Team_Management","Task_Management","Discussion","Meetings","Research_Library","Notifications"];
+const publicFeatures = ["Dashboard","Research_Projects","Progress_Tracking","Profile","Authentication","Invitations","Team_Management","Task_Management","Discussion","Meetings","Research_Library","Notifications","AI_Assistant"];
 const publicOptions = { index:false, dotfiles:'ignore', setHeaders(res,file){if(/\.(?:html|js|css)$/i.test(file))res.set('Cache-Control','no-cache');} };
 for(const feature of publicFeatures){
   app.use('/feature/'+feature,express.static(path.resolve(here,'../../Modules',feature,'Frontend'),publicOptions));

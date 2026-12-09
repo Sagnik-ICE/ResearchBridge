@@ -21,6 +21,7 @@ const tables = [
     'team_access',
     'team_join_requests',
     'profile_items',
+    'ai_chat_history',
 ];
 
 function tableSql() {

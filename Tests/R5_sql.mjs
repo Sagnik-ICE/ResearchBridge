@@ -1,4 +1,4 @@
-// R5 is documentation-only. Verify that all executable source remains unchanged.
+// Build 5.1: preserve the approved runtime baseline with explicitly updated AI integration files and consolidated README.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -13,7 +13,7 @@ for(const e of manifest.unchanged){
   const normalized=e.mode==='text'?Buffer.from(b.toString('utf8').replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').replace(/\n+$/,'')):b;
   assert.equal(sha(normalized),e.sha256,e.path);
 }
-console.log(`PASS | ${manifest.unchanged.length} original R4 files unchanged (including runtime and schema)`);
+console.log(`PASS | ${manifest.unchanged.length} approved source files match the Build 5.1 reference baseline (including schema)`);
 let count=0, refs=0;
 for(const e of manifest.references){
   const b=read(e.path);assert.equal(sha(b),e.sha256,e.path);
@@ -35,4 +35,4 @@ for(const [p,n] of Object.entries(manifest.sites)){
 }
 assert.equal(count,manifest.total);assert.equal(actual,manifest.total);assert.equal(refs,13);
 console.log(`PASS | ${refs} commented SQL reference files; ${count} source-linked runtime query sites; no executable SQL`);
-console.log('PASS | All feature guides and database index verified. No database connection or changes.');
+console.log('PASS | SQL reference integrity verified; main README is the central project guide. No database connection or changes.');

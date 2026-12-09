@@ -14,7 +14,7 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
 const account=()=>({tab:randomBytes(16).toString('hex'),cookie:''});
 const check=(name,fn)=>Promise.resolve().then(fn).then(()=>{checks++;console.log('PASS | '+name);});
 let base;
-async function start(){child=spawn(process.execPath,['src/server.js'],{cwd:backend,env:{...process.env,PORT:new URL(base).port,NODE_ENV:'development',AUTH_SECRET:'test-only-secret-'.repeat(5)},stdio:['ignore','pipe','pipe']});child.stdout.on('data',x=>log+=x);child.stderr.on('data',x=>log+=x);for(let n=0;n<100;n++){if(child.exitCode!==null)break;try{if((await fetch(base+'/api/health')).ok)return;}catch{}await pause(50);}throw Error(log);}
+async function start(){child=spawn(process.execPath,['src/server.js'],{cwd:backend,env:{...process.env,PORT:new URL(base).port,NODE_ENV:'development',RB_AI_ENABLED:'false',AUTH_SECRET:'test-only-secret-'.repeat(5)},stdio:['ignore','pipe','pipe']});child.stdout.on('data',x=>log+=x);child.stderr.on('data',x=>log+=x);for(let n=0;n<600;n++){if(child.exitCode!==null)break;try{if((await fetch(base+'/api/health')).ok)return;}catch{}await pause(50);}throw Error("Server startup failed. Exit code: "+child.exitCode+" | Log: "+log);}
 async function stop(){if(!child||child.exitCode!==null)return;const exited=new Promise(r=>child.once('exit',r));child.kill();await exited;}
 async function req(actor,method,url,body,status=200,extra={}){
  const headers={...extra};if(actor.cookie)headers.Cookie=actor.cookie;
@@ -37,9 +37,31 @@ try{
  await check('All relocated public resources return the exact original bytes',async()=>{for(const [url,file] of Object.entries({"/professional36.css": "Shared/Styles/professional36.css", "/collaboration-ui.css": "Shared/Styles/collaboration-ui.css", "/pro-ui.css": "Shared/Styles/pro-ui.css", "/compact-ui.css": "Shared/Styles/compact-ui.css", "/branding38.css": "Shared/Styles/branding38.css", "/refined-ui.css": "Shared/Styles/refined-ui.css", "/styles.css": "Shared/Styles/styles.css", "/professional35.css": "Shared/Styles/professional35.css", "/assets/researchbridge-favicon.png": "Shared/Assets/researchbridge-favicon.png", "/assets/researchbridge-logo.png": "Shared/Assets/researchbridge-logo.png", "/assets/researchbridge-mark.png": "Shared/Assets/researchbridge-mark.png", "/js/api.js": "Shared/Utilities/api.js", "/shared/ui.js": "Shared/Components/ui.js", "/shared/workspace.js": "Shared/Workspace/workspace.js", "/shared/workspaceState.js": "Shared/Workspace/workspaceState.js", "/shared/workspaceEvents.js": "Shared/Workspace/workspaceEvents.js"})){const r=await fetch(base+url);assert.equal(r.status,200,url);assert.deepEqual(Buffer.from(await r.arrayBuffer()),await fs.readFile(path.join(root,file)),url);}});
  await check('Register without photos, six independent tab-scoped cookies',async()=>{for(const [a,n] of [[O,'Owner'],[S,'Supervisor'],[L,'Lead'],[M,'Member'],[X,'Assigned'],[Y,'Outsider']]){const r=await post(a,'/auth/register',{full_name:n,email:email(n),password,institution:'Test',department:'ICE',academic_title:'Researcher'},201);assert(r.user.user_id);assert.equal((await get(a,'/auth/me')).user.has_avatar,false);}});
  await check('No cross-scope cookie replay or unscoped legacy access',async()=>{await get({tab:M.tab,cookie:O.cookie},'/auth/me',401);assert.equal((await fetch(base+'/api/auth/me',{headers:{cookie:O.cookie}})).status,401);});
+ await check('AI prototype is authenticated, project-scoped, consent-gated and disabled without configuration',async()=>{
+  assert.equal((await fetch(base+'/feature/AI_Assistant/aiPanel.js')).status,200);
+  assert.equal((await fetch(base+'/feature/AI_Assistant/ai.css')).status,200);
+  assert.equal((await fetch(base+'/Modules/AI_Assistant/Backend/providers.js')).status,404);
+  assert.equal((await fetch(base+'/feature/AI_Assistant/Backend/providers.js')).status,404);
+  await post(account(),'/ai/1/chat',{prompt:'Public question',publicOnly:true},401);
+  await post(Y,'/ai/1/papers',{prompt:'Public topic',publicOnly:true},403);
+  await post(O,'/ai/1/chat',{prompt:'Public question'},400);
+  await post(O,'/ai/1/chat',{prompt:'Public question',publicOnly:true,history:[{role:'assistant',text:'invalid'}]},400);
+  await post(O,'/ai/1/chat',{prompt:'Public question',publicOnly:true},503);
+  await post(O,'/ai/1/papers',{prompt:'Public topic',publicOnly:true},503);
+ });
  await check('Pending invitations do not grant membership; recipient alone accepts',async()=>{const i=await send(O,'Supervisor','supervisor');await get(S,'/projects/1',403);assert.equal((await get(S,'/invitations')).invitations[0].invitation_id,i.invitation_id);await respond(M,i,'accept',404);await respond(S,i);assert.equal((await get(S,'/projects/1')).project.project_role,'supervisor');await respond(S,i,'accept',404);});
  await check('Lead and supervisor can invite ordinary members; elevated roles restricted',async()=>{await respond(L,await send(O,'Lead','lead'));await send(S,'Member','lead',403);await send(M,'Outsider','member',403);const i=await send(S,'Member');await respond(M,i,'decline');await get(M,'/projects/1',403);const retry=await send(L,'Member');await post(O,'/team/1/direct',{email:email('Member')},409);await respond(M,retry);await get(M,'/projects/1');});
  await check('Owner protected; leave cancels outgoing invites and supports rejoining',async()=>{await post(O,'/projects/1/leave',{},403);await post(Y,'/projects/1/leave',{},403);const pending=await send(S,'Outsider');await post(S,'/projects/1/leave',{});await get(S,'/projects/1',403);assert.equal((await get(Y,'/invitations')).invitations.length,0);await respond(Y,pending,'accept',404);await respond(S,await send(O,'Supervisor','supervisor'));await post(M,'/projects/1/leave',{});await get(M,'/projects/1',403);await respond(M,await send(O,'Member'));});
+ await check('AI history persists through logout and login, is private, and rejects stale writes',async()=>{
+  const a='/ai/1/history',h={chats:[{id:1,title:'Test',messages:[{role:'user',mode:'chat',text:'Public question'},{role:'assistant',text:'Public answer'}],busy:false,error:''}],selected:1};
+  await get(account(),a,401);await get(Y,a,403);await get(M,'/ai/99/history',403);
+  assert.equal((await get(M,a)).revision,0);assert.equal((await req(M,'PUT',a,{revision:0,history:h})).revision,1);
+  assert.equal((await get(O,a)).history.chats.length,0);await req(M,'PUT',a,{revision:0,history:h},409);
+  await req(M,'PUT',a,{revision:1,history:{chats:[{id:1}],selected:1}},400);
+  await post(M,'/auth/logout',{});await get(M,a,401);await post(M,'/auth/login',{email:email('Member'),password});assert.deepEqual((await get(M,a)).history,h);
+  await req(M,'PUT',a,{revision:1,history:{chats:[],selected:null}});assert.equal((await get(M,a)).history.chats.length,0);
+  await req(M,'PUT',a,{revision:2,history:h});
+ });
  await check('Open task guard prevents orphaned assignments',async()=>{await respond(X,await send(O,'Assigned'));await post(X,'/projects/1/leave',{},409);await get(X,'/projects/1');});
  await check('Profile photo can be added, read and removed later',async()=>{const image=await fs.readFile(path.join(root,'Tests/Fixtures/uat_avatar.jpg'));await post(M,'/profile/avatar',{image_data:'data:image/jpeg;base64,'+image.toString('base64')});assert((await get(M,'/profile/avatar')).equals(image));assert.equal((await get(M,'/auth/me')).user.has_avatar,true);await req(M,'DELETE','/profile/avatar');await get(M,'/profile/avatar',404);});
  await check('Scoped raw library upload/download and outsider denial',async()=>{const bytes=Buffer.from('synthetic file');const f=await req(M,'POST','/library/1/files',bytes,201,{'Content-Type':'application/octet-stream','X-File-Name':'test.txt','X-File-Category':'other'});assert((await get(O,'/library/1/files/'+f.file_id+'/download')).equals(bytes));await get(Y,'/library/1/files/'+f.file_id+'/download',403);});

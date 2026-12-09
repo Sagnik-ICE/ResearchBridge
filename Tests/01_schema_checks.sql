@@ -1,6 +1,6 @@
 ﻿USE researchbridge;
 -- Read-only verification for MySQL Workbench.
-SELECT 'tables' AS check_name, COUNT(*) AS actual, 18 AS expected
+SELECT 'tables' AS check_name, COUNT(*) AS actual, 19 AS expected
 FROM information_schema.tables
 WHERE table_schema = 'researchbridge' AND table_type = 'BASE TABLE';
 

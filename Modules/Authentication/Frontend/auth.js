@@ -1,4 +1,5 @@
 import { api } from '/js/api.js';
+import { clearAiHistory } from '/feature/AI_Assistant/aiPresentation.js';
 const form = document.querySelector('#authForm');
 const error = document.querySelector('#formError');
 const modeButton = document.querySelector('#switchMode');
@@ -23,9 +24,10 @@ form.addEventListener('submit', async event => {
   const values = Object.fromEntries(new FormData(form));
   try {
     await api(registering ? '/auth/register' : '/auth/login', { method:'POST', body: values });
+    clearAiHistory();
     location.replace('/app');
   } catch (failure) { error.textContent = failure.message; error.hidden = false; }
   finally { button.disabled = false; }
 });
 updateMode();
-api('/auth/me').then(() => location.replace('/app')).catch(() => {});
+api('/auth/me').then(() => location.replace('/app')).catch(() => clearAiHistory());

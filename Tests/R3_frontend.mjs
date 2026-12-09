@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-const modules=['Authentication','Dashboard','Profile','Research_Projects','Invitations','Team_Management','Task_Management','Research_Library','Discussion','Meetings','Progress_Tracking','Notifications'];
+const modules=['Authentication','Dashboard','Profile','Research_Projects','Invitations','Team_Management','Task_Management','Research_Library','Discussion','Meetings','Progress_Tracking','Notifications','AI_Assistant'];
 const expectedStyles=[
   {
     "url": "/styles.css",
@@ -57,6 +57,7 @@ const expectedStyles=[
     "sha256": "e19b734b5527284fafd4aaccd85738ac3e5514e3c6a30f65ca7ca714c1d28cd8"
   }
 ];
+expectedStyles.push({url:"/feature/AI_Assistant/ai.css",sha256:"f002b23ace72d5b5d8f31f756348e0b23b96d7edc122554491e8fced22150cbf"});
 function publicFile(url){
  if(url.startsWith('/feature/')){const [, ,feature,...rest]=url.split('/');assert(modules.includes(feature));return path.join(root,'Modules',feature,'Frontend',...rest);}
  if(url.startsWith('/shared/'))return path.join(root,'Shared',url==='/shared/ui.js'?'Components/ui.js':'Workspace/'+url.slice(8));
@@ -69,7 +70,7 @@ const read=url=>fs.readFileSync(publicFile(url),'utf8');
 const html=read('/app.html');
 assert.deepEqual([...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(m=>m[1]),expectedStyles.map(x=>x.url));
 for(const s of expectedStyles)assert.equal(createHash('sha256').update(fs.readFileSync(publicFile(s.url))).digest('hex'),s.sha256,s.url);
-console.log('PASS | All 12 workspace stylesheets preserve exact original bytes and cascade order');
+console.log('PASS | Original 12 stylesheets preserve exact bytes and order; scoped AI stylesheet appended');
 const seen=new Set();
 function visit(url){
  if(seen.has(url))return;seen.add(url);

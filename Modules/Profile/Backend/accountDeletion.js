@@ -17,7 +17,7 @@ export async function accountFks(connection) {
 export async function assertDeletionSchema(c) {
   const rows=await accountFks(c);
   const expected=[...requiredAccountFks,['research_projects','owner_id','RESTRICT'],['project_invitations','invited_user_id','RESTRICT'],['project_invitations','invited_by','RESTRICT'],['notifications','recipient_id','RESTRICT'],['team_join_requests','user_id','RESTRICT'],['profile_items','user_id','CASCADE']];
-  if(rows.length!==expected.length||!expected.every(([t,col,rule])=>rows.some(r=>r.table_name===t&&r.column_name===col&&(r.delete_rule===rule||(rule==='RESTRICT'&&r.delete_rule==='NO ACTION')))))throw Error('Build 4.8.1 account-deletion migration is required.');
+  if(rows.some(r=>r.table_name==='ai_chat_history'))expected.push(['ai_chat_history','user_id','CASCADE']); if(rows.length!==expected.length||!expected.every(([t,col,rule])=>rows.some(r=>r.table_name===t&&r.column_name===col&&(r.delete_rule===rule||(rule==='RESTRICT'&&r.delete_rule==='NO ACTION')))))throw Error('Build 4.8.1 account-deletion migration is required.');
 }
 // Caller must lock the user, verify password or exact legacy marker, and check ownership/open tasks.
 // All SQL operations belong to the caller's transaction; any failure rolls back everything.

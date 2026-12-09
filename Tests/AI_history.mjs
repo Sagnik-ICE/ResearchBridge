@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {renderMarkdown,historyKey,saveHistory,loadHistory,clearAiHistory} from '../Modules/AI_Assistant/Frontend/aiPresentation.js';
+const data=new Map();
+globalThis.sessionStorage={get length(){return data.size;},key:i=>[...data.keys()][i]??null,getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,String(v)),removeItem:k=>data.delete(k)};
+sessionStorage.setItem('rb_tab_scope_v1','a'.repeat(32));
+const markdown='### Major areas\n\n* **Glaucoma:** research\n* *Myopia*\n\n1. First\n2. Second\n\n---\n\n| Method | Score |\n| --- | --- |\n| A | 90% |\n\n```sql\nSELECT 1 < 2;\n```\n\n[Paper](https://doi.org/10.1/test)\n\n> Note';
+const html=renderMarkdown(markdown);
+for(const part of ['<h4>Major areas</h4>','<ul><li><strong>Glaucoma:</strong> research</li>','<em>Myopia</em>','<ol><li>First</li>','<hr>','<th>Method</th>','<td>90%</td>','<pre><code>SELECT 1 &lt; 2;</code></pre>','href="https://doi.org/10.1/test"','<blockquote>Note</blockquote>'])assert(html.includes(part),part);
+console.log('PASS | Headings, bold, emphasis, lists, separators, tables, code and links');
+const attack=renderMarkdown('<img src=x onerror=alert(1)>\n<script>alert(1)</script>\n[bad](javascript:alert%281%29)\n[bad](data:text/html,x)\n**<svg onload=alert(1)>**\n```\n</code><script>alert(2)</script>\n```');
+assert(!/<(?:img|script|svg)\b/i.test(attack));assert(!/href="(?:javascript|data):/i.test(attack));assert(attack.includes('&lt;script&gt;'));console.log('PASS | Untrusted HTML and unsafe link protocols cannot become active markup');
+const k=historyKey(1,10),k2=historyKey(1,11),k3=historyKey(2,10);
+const session={chats:[{id:1,title:'Test',messages:[{role:'user',mode:'chat',text:'Question'},{role:'assistant',text:markdown}],busy:false,error:''},{id:2,title:'Papers',messages:[{role:'papers',papers:[{title:'Example',source:'https://openalex.org/W123',doi:'https://doi.org/10.1/test',year:2026}]}],busy:false,error:''}],selected:2};
+assert(saveHistory(k,session));assert.deepEqual(loadHistory(k).chats,session.chats);assert.equal(loadHistory(k).selected,2);assert.equal(loadHistory(k2).chats.length,0);assert.equal(loadHistory(k3).chats.length,0);
+sessionStorage.setItem('rb_tab_scope_v1','b'.repeat(32));assert.equal(loadHistory(historyKey(1,10)).chats.length,0);sessionStorage.setItem('rb_tab_scope_v1','a'.repeat(32));console.log('PASS | Reload restores messages, paper results and selection; users, projects and tab scopes stay separate');
+session.chats[0].busy=true;assert(saveHistory(k,session));const restored=loadHistory(k);assert.equal(restored.chats[0].busy,false);assert.match(restored.chats[0].error,/interrupted/);restored.chats.splice(0,1);assert(saveHistory(k,restored));assert.equal(loadHistory(k).chats.length,1);console.log('PASS | Interrupted requests recover; deleted chats stay deleted after reload');
+sessionStorage.setItem(k2,'invalid json');assert.equal(loadHistory(k2).chats.length,0);assert(loadHistory(k2).storageError);assert.equal(saveHistory(k2,{chats:[{text:'x'.repeat(1000001)}],selected:null}),false);console.log('PASS | Corrupt history and storage size limits handled safely');
+clearAiHistory();assert.equal(loadHistory(k).chats.length,0);assert.equal(sessionStorage.getItem(k),null);assert.equal(sessionStorage.getItem(k2),null);assert.equal(saveHistory(k,session),false);assert(sessionStorage.getItem('rb_tab_scope_v1'));console.log('PASS | Sign-out clears only legacy tab cache, blocks legacy saves, preserves tab authentication key');

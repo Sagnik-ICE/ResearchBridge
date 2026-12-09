@@ -27,3 +27,9 @@ Tests/Reports/
 Thumbs.db
 .vscode/
 .idea/
+
+# Local diagnostic and database backup artifacts
+Tests/51_diagnostic.mjs
+*.sql.dump
+Before_*.sql
+ResearchBridge_setup_*.sql

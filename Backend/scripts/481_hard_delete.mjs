@@ -29,11 +29,12 @@ const ruleIs=(r,rule)=>r.delete_rule===rule||(rule==='RESTRICT'&&r.delete_rule==
 const marker=`account_status='disabled' AND full_name='Deleted researcher' AND password_hash='deleted' AND email REGEXP '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}@deleted[.]invalid$' AND institution IS NULL AND department IS NULL AND academic_title IS NULL AND research_interests IS NULL AND phone IS NULL AND bio IS NULL AND avatar_filename IS NULL`;
 async function inspect(c,{allowPartial=false}={}){
   const [tables]=await c.query("SELECT TABLE_NAME name FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE'");
-  assert.deepEqual(tables.map(x=>x.name).sort(),[...schema.tables].sort(),'Unexpected/missing base tables; stop.');
+  const actualTables=schema.tables.filter(name=>name!=='ai_chat_history'||tables.some(t=>t.name===name)); const expectedFixed=[...fixed,...(actualTables.includes('ai_chat_history')?[['ai_chat_history','user_id','CASCADE']]:[])];
+  assert.deepEqual(tables.map(x=>x.name).sort(),[...actualTables].sort(),'Unexpected/missing base tables; stop.');
   const [allFks]=await c.query(`SELECT k.TABLE_NAME t,k.COLUMN_NAME col,k.REFERENCED_TABLE_NAME parent,k.REFERENCED_COLUMN_NAME parent_col,k.CONSTRAINT_NAME name,k.ORDINAL_POSITION pos,r.DELETE_RULE rule_name FROM information_schema.KEY_COLUMN_USAGE k JOIN information_schema.REFERENTIAL_CONSTRAINTS r ON r.CONSTRAINT_SCHEMA=k.CONSTRAINT_SCHEMA AND r.TABLE_NAME=k.TABLE_NAME AND r.CONSTRAINT_NAME=k.CONSTRAINT_NAME WHERE k.CONSTRAINT_SCHEMA=DATABASE() AND k.REFERENCED_TABLE_NAME IS NOT NULL`);
   // Compare all unchanged relationships to the released SQL, including composite order.
   const unchangedExpected=[];
-  for(const name of schema.tables){const sql=await fs.readFile(path.join(root,'Database','Table_Create',String(schema.tables.indexOf(name)+1).padStart(2,'0')+'_'+name+'.sql'),'utf8');
+  for(const name of actualTables){const sql=await fs.readFile(path.join(root,'Database','Table_Create',String(schema.tables.indexOf(name)+1).padStart(2,'0')+'_'+name+'.sql'),'utf8');
     for(const match of sql.matchAll(/FOREIGN KEY\s*\(([^)]+)\)\s*REFERENCES\s+(\w+)\s*\(([^)]+)\)\s*ON DELETE\s+(RESTRICT|CASCADE|SET NULL)/gi)){
       if(match[2]==='users')continue;
       const child=match[1].split(',').map(s=>s.trim()),parent=match[3].split(',').map(s=>s.trim());
@@ -45,8 +46,8 @@ async function inspect(c,{allowPartial=false}={}){
   for(const [t,p,rule,child,parent] of unchangedExpected)assert([...groups.values()].some(g=>{g.sort((a,b)=>a.pos-b.pos);return g.length===child.length&&g.every((x,i)=>x.t===t&&x.parent===p&&x.col===child[i]&&x.parent_col===parent[i]&&(x.rule_name===rule||(rule==='RESTRICT'&&x.rule_name==='NO ACTION')));}),`Unexpected relationship ${t} -> ${p}`);
   const refs=await accountFks(c);
   const find=(t,col)=>refs.filter(x=>x.table_name===t&&x.column_name===col);
-  for(const [t,col,rule] of fixed){const a=find(t,col);assert(a.length===1&&ruleIs(a[0],rule),`Unexpected ${t}.${col} constraint`);}
-  for(const r of refs)assert(fixed.some(([t,col])=>r.table_name===t&&r.column_name===col)|| (r.table_name==='project_members'&&['user_id','active_user_id'].includes(r.column_name)&&ruleIs(r,'RESTRICT'))||direct.some(([t,col])=>r.table_name===t&&r.column_name===col&&(ruleIs(r,'RESTRICT')||ruleIs(r,'SET NULL'))),'Unknown user foreign key');
+  for(const [t,col,rule] of expectedFixed){const a=find(t,col);assert(a.length===1&&ruleIs(a[0],rule),`Unexpected ${t}.${col} constraint`);}
+  for(const r of refs)assert(expectedFixed.some(([t,col])=>r.table_name===t&&r.column_name===col)|| (r.table_name==='project_members'&&['user_id','active_user_id'].includes(r.column_name)&&ruleIs(r,'RESTRICT'))||direct.some(([t,col])=>r.table_name===t&&r.column_name===col&&(ruleIs(r,'RESTRICT')||ruleIs(r,'SET NULL'))),'Unknown user foreign key');
   for(const [t,col] of direct){const a=find(t,col);assert(a.length<=1&&(allowPartial||a.length===1),`Missing/duplicate ${t}.${col} constraint`);}
   const oldMember=find('project_members','user_id'),newMember=find('project_members','active_user_id');assert(oldMember.length<=1&&newMember.length<=1&&(allowPartial||oldMember.length+newMember.length===1),'Unexpected membership FK');
   const [columns]=await c.query("SELECT COLUMN_NAME name, EXTRA extra, GENERATION_EXPRESSION expr FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='project_members' AND COLUMN_NAME='active_user_id'");
@@ -55,7 +56,7 @@ async function inspect(c,{allowPartial=false}={}){
   const current=!oldMember.length&&newMember.length===1&&columns.length===1&&direct.every(([t,col])=>find(t,col).length===1&&ruleIs(find(t,col)[0],'SET NULL'));
   if(current)await assertDeletionSchema(c);
   const [[n]]=await c.query(`SELECT COUNT(*) n FROM users WHERE ${marker}`);
-  console.log(`${old?'LEGACY':current?'READY':'PARTIAL'} | 18 tables | ${groups.size+refs.length} foreign keys | ${n.n} legacy deleted-account rows`);
+  console.log(`${old?'LEGACY':current?'READY':'PARTIAL'} | ${actualTables.length} tables | ${groups.size+refs.length} foreign keys | ${n.n} legacy deleted-account rows`);
   return {old,current,refs,columns};
 }
 async function migrate(c){

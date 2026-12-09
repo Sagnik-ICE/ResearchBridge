@@ -3,7 +3,7 @@
     {
       "path": "Backend/.env.example",
       "mode": "text",
-      "sha256": "035a0a2d21ae3fcec6b3926951d5c76e291509a4f5f80bf07d903694143bc729"
+      "sha256": "255a35b336378440a0f944232292350563b131cb4bbce13197ab6a0010642254"
     },
     {
       "path": "Backend/package-lock.json",
@@ -18,22 +18,22 @@
     {
       "path": "Backend/scripts/41_live_audit.js",
       "mode": "binary",
-      "sha256": "ef96e1c56b2bdd4d4540d93ad176ce9f4c4d00170a27c52b2959842656f9ec7d"
+      "sha256": "34341417117ef99ae379e31eb3e2f9b4de147a2b4343ede17473bf88f461bc99"
     },
     {
       "path": "Backend/scripts/45_uat.mjs",
-      "mode": "binary",
-      "sha256": "650b1c7caca1669a8896e844bc9c3c8aaee0dd08b95bb996283568322f45e84a"
+      "mode": "text",
+      "sha256": "dfcc5baac2fe6f9e7e4b4f5322f4170465e8768e6a65067b17e9b1e3ec332133"
     },
     {
       "path": "Backend/scripts/481_hard_delete.mjs",
       "mode": "binary",
-      "sha256": "5504cfe59583c874b349c0fb9db8949eb9bef4fa7017d4ea80f59ed2eaf88ef4"
+      "sha256": "ff92fe322cbef7ddb25005f148629907b3ef8701b6c2946338d989649f167506"
     },
     {
       "path": "Backend/scripts/schema.cjs",
       "mode": "text",
-      "sha256": "7ca752ed0da1af945483ced8b6cb76548d6bd5bfd16ab2b7e2c9b75f8ff6d9b5"
+      "sha256": "31033ec3e27441ed2790cb934cdf14ca76d2e00e9666f8b76f5164479a629fd1"
     },
     {
       "path": "Backend/src/runtimeDependencies.js",
@@ -63,7 +63,7 @@
     {
       "path": "Core/Server/server.js",
       "mode": "binary",
-      "sha256": "39a360f2c64f8d30f5ea88657166348a48a4e9e80cd08ed38346af6479f44373"
+      "sha256": "f66300610ff3bc783deb8fa300981a0b6aa564fce997a5d140eaa323aa28d97e"
     },
     {
       "path": "Core/package.json",
@@ -198,7 +198,7 @@
     {
       "path": "Frontend/app.html",
       "mode": "text",
-      "sha256": "9176161a4489115b575f82d149d47f2e37f801ef1f5568fa4874deed9057f973"
+      "sha256": "e869cc0f7da08d87970ba63730c6c56332b8f59178e7bee7c966e6014917aae3"
     },
     {
       "path": "Frontend/js/app.js",
@@ -213,7 +213,7 @@
     {
       "path": "Modules/Authentication/Frontend/auth.js",
       "mode": "text",
-      "sha256": "308f56600a2f61f76fbabd27238395bc1173c9b5c87fbb025e9cd37472dd80c7"
+      "sha256": "59b4065894c8712d6a09bc3eb7c85662e9df05c6d6da519e58120c9b44045115"
     },
     {
       "path": "Modules/Authentication/Frontend/index.html",
@@ -223,7 +223,7 @@
     {
       "path": "Modules/Authentication/Frontend/sessionActions.js",
       "mode": "text",
-      "sha256": "e9198d8ea03d9e9991734f098933f247ef36a900b27e70be5de899bfd24e7021"
+      "sha256": "21ec6ae3f96c8b23a7cc5ba5d30f054b04cb58e5b87325a4d5ce1aa4840c1321"
     },
     {
       "path": "Modules/Dashboard/Backend/dashboardRoutes.js",
@@ -313,7 +313,7 @@
     {
       "path": "Modules/Profile/Backend/accountDeletion.js",
       "mode": "binary",
-      "sha256": "655078ffb9e277bb74d67c916ea4f0042b3a3ec06d5930c10b05700a65cb38b8"
+      "sha256": "0294591803540228fb09205a4176b9a4c4a50e829a22cc1d95c77f7dc6782ab6"
     },
     {
       "path": "Modules/Profile/Backend/accountDeletionRoute.js",
@@ -373,7 +373,7 @@
     {
       "path": "Modules/Research_Projects/Frontend/researchPanel.js",
       "mode": "text",
-      "sha256": "5742cbd61252a871e04b226453f56a3859bff22b2558e18aad38c0484a5d1754"
+      "sha256": "fa096d5bcddbaf35962d2fcf68ba38e3ea90e0a2f6da583b1e4e803d2885c4e6"
     },
     {
       "path": "Modules/Task_Management/Backend/tasksRoutes.js",
@@ -429,11 +429,6 @@
       "path": "Shared/Components/ui.js",
       "mode": "binary",
       "sha256": "3af902309c6ac4ca6087fb4c1a8bef153f86011d84d8f3a6789e52c06e67529d"
-    },
-    {
-      "path": "Shared/README.md",
-      "mode": "binary",
-      "sha256": "99c247f0dad4880d4ca288503b6283dff9334a7747b04c394ca7b23e41ff5e2f"
     },
     {
       "path": "Shared/Styles/branding38.css",
@@ -508,7 +503,7 @@
     {
       "path": "Tests/01_schema_checks.sql",
       "mode": "text",
-      "sha256": "704afabc2b759bcc327e34496a997eee32a06259fb7630141b9eb3862af65a82"
+      "sha256": "067f6aa589448c9d2e24fd1e2b3fc40f5d25fb6fe0e0ef6d233a0f0e9edf5ac8"
     },
     {
       "path": "Tests/20_build34_structure_check.js",
@@ -548,12 +543,12 @@
     {
       "path": "Tests/35_build42_check.js",
       "mode": "text",
-      "sha256": "e5c7b803544ec7de523711322847e42e6ecaad01af77e29078c6792f42f45c94"
+      "sha256": "eb1884a74a289c5f4de84aaab9b1c339b7ca79ba3d2e242ac2c96f4f60bdfa3d"
     },
     {
       "path": "Tests/36_build43_check.js",
       "mode": "text",
-      "sha256": "1cb88fa278b6a181b7d5938bd933b4328684a78727896104331dbb902e251681"
+      "sha256": "6692a99944bdac702f046702d44a3bda6f08c2fbe3c596e8f214c88c8b3b15e0"
     },
     {
       "path": "Tests/37_build44_browser_acceptance.md",
@@ -588,7 +583,7 @@
     {
       "path": "Tests/47_http_workflow.mjs",
       "mode": "binary",
-      "sha256": "89dd0aa90fbcc692cd61c25b70adf0dca05495f0128494119e6d5c6d41f9c831"
+      "sha256": "916033dbd17e6ff495d92df933375bc541d69b10024c2a8dc80e1f6a4c9dff1c"
     },
     {
       "path": "Tests/48_account_guard.mjs",
@@ -598,7 +593,7 @@
     {
       "path": "Tests/Fixtures/47_mock_db.mjs",
       "mode": "binary",
-      "sha256": "a66c105b366970e0c6c853faa152b7d0e55099d64da40039e0cddc062c845f93"
+      "sha256": "e095f823c6390a4201292f5ed096908803cba339093702538b2e54095db21339"
     },
     {
       "path": "Tests/Fixtures/481_legacy_tables.json",
@@ -618,12 +613,12 @@
     {
       "path": "Tests/R2_routes.mjs",
       "mode": "binary",
-      "sha256": "2e1e8bd5020a05d2717c31751b20ad14f7eb7fb2d7ebebcb58f8a466b12ebb62"
+      "sha256": "202dbd7a803fef990b7b5645a939579667e7685582c0092fd6033934056913fe"
     },
     {
       "path": "Tests/R3_frontend.mjs",
       "mode": "binary",
-      "sha256": "8c24da99c46d6f3fe9b9dc6ef1173546492f0e72c10486b035bc18d6bdd14303"
+      "sha256": "afa3ad1b4da250a7dfa52e52bbe3f1450da12a8fcbdaca2759949d4acd2218f3"
     },
     {
       "path": "Tests/R4_core.mjs",
@@ -643,24 +638,9 @@
   ],
   "references": [
     {
-      "path": "Core/README.md",
-      "sha256": "954daf19700b5cd769a1822f9264506d823f93e11932596e0e64071ac49735b9",
-      "querySites": null
-    },
-    {
       "path": "Core/SQL/core_queries.sql",
-      "sha256": "ca67f055cd2ea0fd0e618cae2229f77fe69a49b7f2d44c0fd64502a9479b7a02",
+      "sha256": "8c6b0f7a787c81ae1eda789cc6ccbe4de702b2e83904f1465e238c8bab4acdd6",
       "querySites": 7
-    },
-    {
-      "path": "Database/README.md",
-      "sha256": "3a3de68620b4d3fea4f99692591b2e857cf11adaa8f3688f36132f2983744551",
-      "querySites": null
-    },
-    {
-      "path": "Modules/Authentication/README.md",
-      "sha256": "c95e9a986150f12d8472829816ad8b9b1cd3c3de82b347883a9091f1281112c3",
-      "querySites": null
     },
     {
       "path": "Modules/Authentication/SQL/authentication_queries.sql",
@@ -668,19 +648,9 @@
       "querySites": 2
     },
     {
-      "path": "Modules/Dashboard/README.md",
-      "sha256": "b54dfb26f29ee111fefbcb56e7d39d1ee5758273b05adac8c38067d13c2d5d4e",
-      "querySites": null
-    },
-    {
       "path": "Modules/Dashboard/SQL/dashboard_queries.sql",
       "sha256": "8ad9f6068a924670cfd21cc27115f4838b2747c6f59429a6fce26b32e8c14c73",
       "querySites": 5
-    },
-    {
-      "path": "Modules/Discussion/README.md",
-      "sha256": "1f276b1641428399e5701b1d483051b419dbf87a00e5c0fb3b81d345f754ae58",
-      "querySites": null
     },
     {
       "path": "Modules/Discussion/SQL/discussion_queries.sql",
@@ -688,19 +658,9 @@
       "querySites": 6
     },
     {
-      "path": "Modules/Invitations/README.md",
-      "sha256": "73e14d964f5e5ff47828b3eb835de2e5798071de0ac5be942376cac38d93e34d",
-      "querySites": null
-    },
-    {
       "path": "Modules/Invitations/SQL/invitation_queries.sql",
       "sha256": "27462b5f98521463bd97c86eaae25fd08cf6433a9b02f59272775260a11765f0",
       "querySites": 15
-    },
-    {
-      "path": "Modules/Meetings/README.md",
-      "sha256": "cc8e32f194872c14e322896e95e0b77157045d0fdb1d2a1364e22b042e5e91ac",
-      "querySites": null
     },
     {
       "path": "Modules/Meetings/SQL/meeting_queries.sql",
@@ -708,19 +668,9 @@
       "querySites": 6
     },
     {
-      "path": "Modules/Notifications/README.md",
-      "sha256": "61bc9a4ce23db30d681b8ccd043bdee51b332b105d17cf55f8a70fdb679b4f6c",
-      "querySites": null
-    },
-    {
       "path": "Modules/Notifications/SQL/notification_queries.sql",
       "sha256": "36e3cd742d36f3f18b7189a29ba4d579c131d7dc7575d52cbe0fbeb54193bd6b",
       "querySites": 8
-    },
-    {
-      "path": "Modules/Profile/README.md",
-      "sha256": "2fbf25914668b7542bac5e166ef89e52426e45f60143a8b58b0abda56c95a7d5",
-      "querySites": null
     },
     {
       "path": "Modules/Profile/SQL/profile_queries.sql",
@@ -728,24 +678,9 @@
       "querySites": 26
     },
     {
-      "path": "Modules/Progress_Tracking/README.md",
-      "sha256": "711f9dbec62ed2e220781d2ee7dcf75f6516b53a836828ae2d70d9d87e1b13a5",
-      "querySites": null
-    },
-    {
       "path": "Modules/Progress_Tracking/SQL/progress_queries.sql",
       "sha256": "1b0e97e500a19074d9beb24d12ab38235d5e301466dfe64de98d6bfcb9897005",
       "querySites": 20
-    },
-    {
-      "path": "Modules/README.md",
-      "sha256": "910599dfe3f472d82f20d4365257e9bd41c8deaf2858d37be21115dd0f619744",
-      "querySites": null
-    },
-    {
-      "path": "Modules/Research_Library/README.md",
-      "sha256": "4dddda1d2fcf7b0bf92663e448b67c0adb28dc297b39a734f2193b069a64f842",
-      "querySites": null
     },
     {
       "path": "Modules/Research_Library/SQL/library_queries.sql",
@@ -753,29 +688,14 @@
       "querySites": 13
     },
     {
-      "path": "Modules/Research_Projects/README.md",
-      "sha256": "3ef7032929f63b6fc51ea52c25c0a2eb5fdca029e4c25ad341ffffee4a1f942e",
-      "querySites": null
-    },
-    {
       "path": "Modules/Research_Projects/SQL/research_project_queries.sql",
       "sha256": "357b502ea5a39fb8bb2faa04a2c8c0d8db72b1c0f9f1d000bd0878022035ba12",
       "querySites": 13
     },
     {
-      "path": "Modules/Task_Management/README.md",
-      "sha256": "16125784d1366ea5546cf7a6959ed5438bd974b5fce8d37cc5cc1246f9f0c56a",
-      "querySites": null
-    },
-    {
       "path": "Modules/Task_Management/SQL/task_queries.sql",
       "sha256": "5c08da8751aa951e017fe3ad9c758f42fcc00b4a047b3c01b3763b0f4d00a14c",
       "querySites": 34
-    },
-    {
-      "path": "Modules/Team_Management/README.md",
-      "sha256": "014cad59538fc627e7a136f02b1bacbe0bc11fa3c11a8d72dddc398859a15173",
-      "querySites": null
     },
     {
       "path": "Modules/Team_Management/SQL/team_queries.sql",

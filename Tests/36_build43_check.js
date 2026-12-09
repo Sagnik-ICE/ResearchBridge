@@ -6,8 +6,8 @@ const root = path.resolve(__dirname, '..');
 const read = name => fs.readFileSync(path.join(root, name), 'utf8');
 const schema = require('../Backend/scripts/schema.cjs').buildSchema();
 const tables = new Set([...schema.matchAll(/CREATE TABLE IF NOT EXISTS\s+(\w+)/gi)].map(x => x[1]));
-assert.equal(tables.size, 18);
-assert.equal([...schema.matchAll(/FOREIGN KEY\s*\(/gi)].length, 29);
+assert.equal(tables.size, 19);
+assert.equal([...schema.matchAll(/FOREIGN KEY\s*\(/gi)].length, 31);
 const basic = ['01_basic_queries','02_joins','03_aggregation'].map(n=>read('Database/Queries/'+n+'.sql')).join('\n');
 const advanced = ['04_subqueries','05_advanced_queries'].map(n=>read('Database/Queries/'+n+'.sql')).join('\n');
 const practice = read('Database/Queries/06_crud_practice.sql');
@@ -37,4 +37,4 @@ for (const match of clean(demo).matchAll(/\b(?:INSERT INTO|UPDATE|FROM)\s+(\w+)\
 }
 for (const marker of ['1062','1452','3819','45000','ROLLBACK','RESIGNAL','DROP PROCEDURE researchbridge_verify.RB43_VerifyWorkflow']) assert(demo.includes(marker));
 for (const marker of ['v_project_summary','v_assigned_tasks','GetResearchTaskSummary','trg_approve_all_assignees']) assert(schema.includes(marker));
-console.log('PASS: 18-table baseline, 29 FKs, course SQL coverage, read-only report statements, temporary CRUD, isolated constraint and rollback demonstration. Static checks only.');
+console.log('PASS: 19-table baseline, 31 FKs, course SQL coverage, read-only report statements, temporary CRUD, isolated constraint and rollback demonstration. Static checks only.');

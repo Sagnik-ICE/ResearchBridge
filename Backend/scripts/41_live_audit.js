@@ -7,7 +7,7 @@ const here=path.dirname(fileURLToPath(import.meta.url));
 let failed=0, warnings=0;
 const report=(label,ok,detail)=>{console.log(`${ok?'PASS':'FAIL'} | ${label} | ${detail}`);if(!ok)failed++;};
 const warn=(label,n)=>{console.log(`${n?'WARN':'PASS'} | ${label} | ${n}`);if(n)warnings++;};
-const expected=['users','research_projects','project_members','project_invitations','milestones','tasks','task_assignees','task_submissions','messages','project_files','paper_references','progress_updates','meetings','notifications','activity_logs','team_access','team_join_requests','profile_items'];
+const expected=['users','research_projects','project_members','project_invitations','milestones','tasks','task_assignees','task_submissions','messages','project_files','paper_references','progress_updates','meetings','notifications','activity_logs','team_access','team_join_requests','profile_items','ai_chat_history'];
 async function zero(label,sql){const [[row]]=await db.query(sql);report(label,Number(row.n)===0,Number(row.n));}
 async function storage(label,dir,records){
   const names=new Set(records.map(r=>r.name));let missing=0,wrongSize=0,invalid=0;
@@ -19,8 +19,8 @@ async function storage(label,dir,records){
 }
 try{
  const [tables]=await db.query("SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE'");
- const names=new Set(tables.map(t=>t.name));const absent=expected.filter(t=>!names.has(t));report('18 expected tables present',!absent.length&&names.size===18,`${names.size} tables; missing: ${absent.join(', ')||'none'}`);
- const required={project_members:['active_user_id'],users:['avatar_filename','session_version','institution'],tasks:['category','due_date','milestone_id'],meetings:['meeting_location','agenda','scheduled_at'],progress_updates:['review_status','feedback','reviewed_by','reviewed_at'],team_access:['team_code','password_hash'],team_join_requests:['request_status','reviewed_by'],profile_items:['item_type','visit_url'],project_files:['file_category','stored_name']};
+ const names=new Set(tables.map(t=>t.name));const absent=expected.filter(t=>!names.has(t));report('19 expected tables present',!absent.length&&names.size===19,`${names.size} tables; missing: ${absent.join(', ')||'none'}`);
+ const required={ai_chat_history:['user_id','project_id','revision','history_json'],project_members:['active_user_id'],users:['avatar_filename','session_version','institution'],tasks:['category','due_date','milestone_id'],meetings:['meeting_location','agenda','scheduled_at'],progress_updates:['review_status','feedback','reviewed_by','reviewed_at'],team_access:['team_code','password_hash'],team_join_requests:['request_status','reviewed_by'],profile_items:['item_type','visit_url'],project_files:['file_category','stored_name']};
  const [cols]=await db.query('SELECT TABLE_NAME AS t,COLUMN_NAME AS c,COLUMN_TYPE AS type FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE()');const columnSet=new Set(cols.map(x=>x.t+'.'+x.c));const missing=Object.entries(required).flatMap(([t,fields])=>fields.filter(c=>!columnSet.has(t+'.'+c)).map(c=>t+'.'+c));report('Required migration fields',!missing.length,missing.join(', ')||'present');
  if(absent.length||missing.length)throw new Error('Schema is incomplete; apply only the missing earlier migrations.');
  const category=cols.find(x=>x.t==='project_files'&&x.c==='file_category')?.type||'';report('All eight file categories',['literature','dataset','manuscript','results','other','review','models','presentations'].every(c=>category.includes("'"+c+"'")),category);
@@ -38,7 +38,7 @@ try{
  await zero('Projects exceeding 1 GB quota',`SELECT COUNT(*) n FROM (SELECT project_id FROM project_files GROUP BY project_id HAVING SUM(file_size)>1073741824) q`);
  const [files]=await db.query('SELECT stored_name AS name,file_size AS bytes FROM project_files');await storage('Library',path.resolve(here,'../storage/research_files'),files);
  const [avatars]=await db.query('SELECT avatar_filename AS name FROM users WHERE avatar_filename IS NOT NULL');await storage('Avatars',path.resolve(here,'../../private_uploads/avatars'),avatars);
- const [[fk]]=await db.query("SELECT COUNT(*) AS n FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA=DATABASE()");console.log('INFO | Foreign key constraints | '+fk.n);
+ const [[fk]]=await db.query("SELECT COUNT(*) AS n FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA=DATABASE()");report('Foreign key constraints',Number(fk.n)===31,Number(fk.n));
  const [[legacy]]=await db.query('SELECT (SELECT COUNT(*) FROM milestones) AS milestones,(SELECT COUNT(*) FROM progress_updates) AS progress_updates,(SELECT COUNT(*) FROM paper_references) AS paper_references');console.log('INFO | Historical rows (retain for Build 4.2 review) | '+JSON.stringify(legacy));
  console.log(`RESULT | ${failed} failed checks; ${warnings} warning groups. No records changed.`);
 }catch(err){console.error('Audit stopped:',err.message);failed++;}finally{await db.end();process.exitCode=failed?1:0;}

@@ -98,7 +98,9 @@ const expected = {
     "POST /:projectId/direct"
   ]
 };
+expected.ai = ["POST /:projectId/chat", "POST /:projectId/papers", "GET /:projectId/history", "PUT /:projectId/history"];
 const modules = {
+  "ai": "../Modules/AI_Assistant/Backend/aiRoutes.js",
   "auth": "../Modules/Authentication/Backend/authRoutes.js",
   "projects": "../Modules/Research_Projects/Backend/projectRoutes.js",
   "invitations": "../Modules/Invitations/Backend/invitationsRoutes.js",
@@ -121,5 +123,6 @@ const server = await fs.readFile(new URL('../Core/Server/server.js',import.meta.
 assert(server.includes("app.get('/api/health'"));
 assert(server.includes("path.resolve(here, '../../Frontend')"));
 assert(server.includes('express.static(frontend,'));
-assert.equal(total,75);
-console.log('PASS | 75 feature endpoints plus health; original methods and paths in identical order; public static root unchanged.');
+assert.equal(total,79);
+assert(server.includes("app.use('/api/ai', requireUser, aiRoutes)"));
+console.log('PASS | 75 original feature endpoints, 4 AI endpoints and health; original methods and paths unchanged.');

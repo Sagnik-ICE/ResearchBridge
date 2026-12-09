@@ -1,14 +1,17 @@
 import { requiredAccountFks } from '../../Modules/Profile/Backend/accountDeletion.js';
 // Synthetic in-memory DB adapter for isolated HTTP regression tests only.
 // Does not implement MySQL semantics, locking, constraints or transaction isolation.
-const users=new Map(), members=new Map(), invites=new Map(), notes=[], files=new Map();
+const users=new Map(), members=new Map(), invites=new Map(), notes=[], files=new Map(),aiHistory=new Map();
 let uid=0,iid=0,fid=0;
 const project={project_id:1,owner_id:1,title:'Synthetic research',research_area:'ICE',summary:'Test',project_status:'active',created_at:'2026-12-03'};
 const row=v=>[v?[structuredClone(v)]:[]], rows=v=>[structuredClone(v)], result=v=>[v], u=id=>users.get(Number(id)), m=id=>members.get(Number(id)), inv=id=>[...invites.values()].find(i=>String(i.invitation_id)===String(id));
 const active=id=>m(id)?.member_status==='active';
 export const db={async query(sql,p=[]){
  const q=sql.replace(/\s+/g,' ').trim();
- if(q.includes('information_schema.KEY_COLUMN_USAGE'))return rows([...requiredAccountFks,['research_projects','owner_id','RESTRICT'],['project_invitations','invited_user_id','RESTRICT'],['project_invitations','invited_by','RESTRICT'],['notifications','recipient_id','RESTRICT'],['team_join_requests','user_id','RESTRICT'],['profile_items','user_id','CASCADE']].map(([table_name,column_name,delete_rule])=>({table_name,column_name,delete_rule})));
+ if(q.includes('information_schema.KEY_COLUMN_USAGE'))return rows([...requiredAccountFks,['research_projects','owner_id','RESTRICT'],['project_invitations','invited_user_id','RESTRICT'],['project_invitations','invited_by','RESTRICT'],['notifications','recipient_id','RESTRICT'],['team_join_requests','user_id','RESTRICT'],['profile_items','user_id','CASCADE'],['ai_chat_history','user_id','CASCADE']].map(([table_name,column_name,delete_rule])=>({table_name,column_name,delete_rule})));
+ if(q.startsWith('SELECT revision')&&q.includes('FROM ai_chat_history'))return row(aiHistory.get(p[0]+':'+p[1]));
+ if(q.startsWith('INSERT INTO ai_chat_history')){const [user,project,revision,history_json]=p;aiHistory.set(user+':'+project,{revision,history_json});return result({affectedRows:1});}
+ if(q.startsWith('UPDATE ai_chat_history')){const [revision,history_json,user,project]=p;aiHistory.set(user+':'+project,{revision,history_json});return result({affectedRows:1});}
  if(q==='SELECT 1')return rows([{ok:1}]);
  if(q.startsWith('INSERT INTO users ')){
   const [full_name,email,password_hash,institution,department,academic_title]=p;
@@ -25,7 +28,7 @@ export const db={async query(sql,p=[]){
  if(q.startsWith("UPDATE project_members SET member_status='removed'")&&q.includes('WHERE user_id=')){if(m(p[0]))m(p[0]).member_status='removed';return result({affectedRows:1});}
  if(q.startsWith('DELETE m FROM project_members m')){if(![...files.values()].some(f=>String(f.uploaded_by)===String(p[0])))members.delete(Number(p[0]));return result({affectedRows:1});}
  if(q.startsWith('SELECT EXISTS(SELECT 1 FROM project_members'))return rows([{retained:m(p[0])?1:0}]);
- if(q==='DELETE FROM users WHERE user_id=?'){if(active(p[0])||[...invites.values()].some(i=>String(i.invited_by)===String(p[0])||String(i.invited_user_id)===String(p[0])))throw Object.assign(Error('referenced'),{code:'ER_ROW_IS_REFERENCED_2'});return result({affectedRows:users.delete(Number(p[0]))?1:0});}
+ if(q==='DELETE FROM users WHERE user_id=?'){if(active(p[0])||[...invites.values()].some(i=>String(i.invited_by)===String(p[0])||String(i.invited_user_id)===String(p[0])))throw Object.assign(Error('referenced'),{code:'ER_ROW_IS_REFERENCED_2'});for(const k of aiHistory.keys())if(k.startsWith(p[0]+':'))aiHistory.delete(k);return result({affectedRows:users.delete(Number(p[0]))?1:0});}
  if(q.includes('FROM users WHERE email'))return row([...users.values()].find(x=>x.email===p[0]));
  if(q.includes('FROM users WHERE user_id'))return row(u(p[0]));
  if(q.startsWith('UPDATE users SET avatar_filename=')){u(p[1]).avatar_filename=p[0];return result({affectedRows:1});}
