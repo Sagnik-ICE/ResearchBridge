@@ -14,3 +14,11 @@ AND p.owner_id = pm.user_id
 AND pm.project_role = 'owner'
 AND pm.member_status = 'active'
 WHERE pm.user_id IS NULL;
+
+-- Detect projects with multiple active owners
+SELECT project_id, COUNT(*) AS owner_count
+FROM project_members
+WHERE project_role = 'owner'
+AND member_status = 'active'
+GROUP BY project_id
+HAVING COUNT(*) > 1;
