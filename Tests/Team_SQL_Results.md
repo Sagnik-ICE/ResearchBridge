@@ -18,3 +18,6 @@
 
 All five queries executed successfully on MySQL.
 No database records or structures were modified.
+
+## Additional Owner Validation
+Check Done
